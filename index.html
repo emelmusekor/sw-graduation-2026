@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 석정초 지역공동 SW영재학급 · 졸업 리포트</title>
+<meta name="claude:search" content="2026 SW영재학급 졸업 리포트 학생별 성장 기록">
+<!--
+VOICE: 따뜻하고 차분한 졸업 기념 앨범. 아이에게 건네는 말투.
+IDEA: 1년 동안 자란 '성장 기록' — 한 장씩 넘겨보는 나만의 기록집.
+PICTURE: 로그인 화면에 잎이 돋는 작은 나무, 리포트는 종이 위 글.
+COLOUR: 숲 초록 주조, 민트빛 종이 바탕, 코랄 포인트.
+TYPE: 제목 Gowun Batang(명조 느낌), 본문 Noto Sans KR.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<style>
+:root{
+  color-scheme: light dark;
+  --ink: light-dark(#1d2b26,#e6efe9);
+  --muted: light-dark(#5b6b64,#9fb2a9);
+  --paper: light-dark(#f6faf7,#121a17);
+  --card: light-dark(#ffffff,#1a2521);
+  --line: light-dark(#dbe7e0,#2b3a34);
+  --green: light-dark(#1f5f4a,#6fc3a0);
+  --green-soft: light-dark(#e3f1ea,#1f3a30);
+  --coral: light-dark(#e2694f,#ff8f75);
+  --serif: "Gowun Batang", "Nanum Myeongjo", serif;
+  --sans: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.75}
+button{font:inherit;cursor:pointer}
+.hidden{display:none!important}
+
+/* 로그인 */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login-card{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:36px 32px 28px;text-align:center;box-shadow:0 10px 40px -20px rgba(31,95,74,.35)}
+.login-card svg{width:120px;height:120px;margin:-8px auto 4px;display:block}
+.login-card h1{font-family:var(--serif);font-size:1.55rem;margin:4px 0 2px;color:var(--green)}
+.login-card .sub{color:var(--muted);font-size:.92rem;margin:0 0 22px}
+.login-card input{width:100%;padding:13px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-size:1.05rem;letter-spacing:.06em;text-align:center}
+.login-card input:focus{outline:none;border-color:var(--green)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 18px;border-radius:12px;border:0;background:var(--green);color:#fff;font-weight:700}
+.login-card .btn{width:100%;margin-top:12px;font-size:1rem}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.ghost{background:transparent;color:var(--green);border:1.5px solid var(--line);font-weight:500;padding:8px 14px}
+#msg{min-height:1.5em;margin:12px 0 0;font-size:.9rem;color:var(--coral)}
+.foot{color:var(--muted);font-size:.8rem;margin-top:14px}
+.leaf{transform-origin:center;animation:grow .9s ease-out both}
+@keyframes grow{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.leaf{animation:none}}
+
+/* 상단바 */
+header.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 20px;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.bar .t{font-family:var(--serif);font-weight:700;color:var(--green);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 리포트 */
+.wrap{max-width:860px;margin:0 auto;padding:28px 20px 80px}
+.cover{background:var(--green);color:#fff;border-radius:22px;padding:34px 30px;margin-bottom:28px;position:relative;overflow:hidden}
+.cover .k{opacity:.85;font-size:.9rem}
+.cover h2{font-family:var(--serif);font-size:2.1rem;margin:6px 0 4px}
+.cover .meta{opacity:.9}
+.cover svg{position:absolute;right:-10px;bottom:-14px;width:150px;opacity:.25}
+article.md{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:30px clamp(18px,4vw,40px)}
+.md h1{display:none}
+.md h2{font-family:var(--serif);color:var(--green);font-size:1.45rem;margin:2.2em 0 .6em;padding-bottom:.3em;border-bottom:2px solid var(--green-soft)}
+.md h2:first-of-type{margin-top:.3em}
+.md h3{font-size:1.1rem;margin:1.6em 0 .4em}
+.md h3::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--coral);margin-right:8px;vertical-align:middle}
+.md p,.md li{font-size:1rem}
+.md blockquote{margin:1em 0;padding:12px 18px;background:var(--green-soft);border-left:4px solid var(--green);border-radius:0 12px 12px 0;font-family:var(--serif);white-space:pre-line}
+.md blockquote p{margin:.2em 0}
+.md img{display:block;max-width:100%;max-height:560px;width:auto;height:auto;object-fit:contain;margin:14px auto 4px;border-radius:12px;border:1px solid var(--line)}
+.md img + em,.md p > em:only-child{display:block;text-align:center;color:var(--muted);font-size:.88rem}
+.md table{border-collapse:collapse;width:100%;font-size:.93rem;margin:1em 0;display:block;overflow-x:auto}
+.md th,.md td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+.md th{background:var(--green-soft)}
+.md code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(--green-soft);padding:1px 5px;border-radius:5px}
+.md pre{background:light-dark(#f2f6f4,#0e1513);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto}
+.md pre code{background:none;padding:0}
+.md a{color:var(--green);word-break:break-all}
+.md hr{border:0;border-top:1px dashed var(--line);margin:2em 0}
+
+/* 교사 대시보드 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat .n{font-size:1.7rem;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums}
+.stat .l{color:var(--muted);font-size:.85rem}
+.tbl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:.93rem}
+.tbl th,.tbl td{white-space:nowrap;padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+.tbl th{background:var(--green-soft);font-weight:700;cursor:pointer;user-select:none;white-space:nowrap}
+.tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover{background:var(--green-soft)}
+.bar-in{height:6px;border-radius:3px;background:var(--green);opacity:.75;margin-top:3px}
+.tblwrap{overflow-x:auto}
+.check{background:light-dark(#fff6f2,#2a1d19);border:1.5px solid var(--coral);border-radius:16px;padding:18px 24px;margin-top:24px}
+.check h3{margin:0 0 6px;color:var(--coral)}
+.check::before{display:none}
+.note{color:var(--muted);font-size:.88rem;margin:6px 0 16px}
+
+@media print{
+  header.bar,.check,.noprint{display:none!important}
+  html,body{background:#fff}
+  article.md{border:0;padding:0}
+  .cover{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .md img{break-inside:avoid;max-height:12cm;width:auto}
+  .md h2{break-after:avoid}
+}
+</style>
+</head>
+<body>
+
+
+<style>
+#pick .hero{text-align:center;padding:40px 20px 10px}
+#pick .hero svg{width:110px;height:110px}
+#pick h1{font-family:var(--serif);color:var(--green);font-size:1.8rem;margin:6px 0 4px}
+#pick .sub{color:var(--muted);margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;max-width:900px;margin:26px auto 60px;padding:0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;text-align:left;color:var(--ink);transition:transform .15s,border-color .15s}
+.card:hover,.card:focus-visible{transform:translateY(-2px);border-color:var(--green);outline:none}
+.card b{display:block;font-family:var(--serif);font-size:1.25rem;color:var(--green)}
+.card span{color:var(--muted);font-size:.85rem}
+.card i{display:block;font-style:normal;font-size:.8rem;color:var(--coral);margin-top:6px}
+
+/* 목차 */
+.toc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 22px;margin-bottom:22px}
+.toc summary{cursor:pointer;font-family:var(--serif);font-weight:700;color:var(--green);font-size:1.1rem}
+.toc ol{margin:10px 0 2px;padding-left:0;list-style:none;columns:2 260px;column-gap:28px}
+.toc li{break-inside:avoid;margin:3px 0}
+.toc button{background:none;border:0;padding:2px 0;color:var(--ink);text-align:left;font-size:.95rem}
+.toc button:hover{color:var(--green);text-decoration:underline}
+#totop{position:fixed;right:18px;bottom:18px;z-index:6;box-shadow:0 6px 20px -8px rgba(0,0,0,.35);background:var(--card)}
+
+/* 성장 그래프 */
+.viz{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px clamp(16px,3vw,30px);margin-bottom:22px}
+.viz h3{font-family:var(--serif);color:var(--green);margin:0 0 4px;font-size:1.25rem}
+.viz .note{margin:0 0 14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.tile .n{font-size:1.6rem;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;line-height:1.3}
+.tile .l{color:var(--muted);font-size:.82rem}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.chart h4{margin:0 0 6px;font-size:.95rem}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart .ax{fill:var(--muted);font-size:11px;font-family:var(--sans)}
+.chart .grid-l{stroke:var(--line);stroke-width:1}
+.chart .mk{fill:var(--green)}
+.chart .mk:hover,.chart .hit:hover + .mk{fill:var(--coral)}
+.chart .ln{fill:none;stroke:var(--green);stroke-width:2}
+.chart .val{fill:var(--ink);font-size:11px;font-family:var(--sans)}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--ink);color:var(--paper);font-size:.8rem;padding:5px 9px;border-radius:8px;opacity:0;transition:opacity .1s;max-width:240px}
+.md details{border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:8px 0;background:var(--paper)}
+.md details summary{cursor:pointer;font-weight:500}
+.md details[open] summary{margin-bottom:6px;color:var(--green)}
+@media print{#totop,.toc{display:none!important}.md details{border:0;padding:0}.md details>*{display:block}}
+</style>
+
+<section id="pick">
+  <div class="hero">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <ellipse cx="60" cy="108" rx="34" ry="5" fill="currentColor" opacity=".08"/>
+      <path d="M60 106 C60 86 58 70 60 48" stroke="#7a5a3a" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M60 76 C70 70 78 66 86 66" stroke="#7a5a3a" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <path d="M59 64 C50 58 42 56 34 56" stroke="#7a5a3a" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <g fill="#1f5f4a">
+        <ellipse class="leaf" style="animation-delay:.1s" cx="60" cy="38" rx="13" ry="17"/>
+        <ellipse class="leaf" style="animation-delay:.3s" cx="88" cy="60" rx="11" ry="13"/>
+        <ellipse class="leaf" style="animation-delay:.5s" cx="32" cy="50" rx="11" ry="13"/>
+      </g>
+      <g fill="#4fa785">
+        <ellipse class="leaf" style="animation-delay:.2s" cx="74" cy="34" rx="9" ry="12"/>
+        <ellipse class="leaf" style="animation-delay:.4s" cx="45" cy="32" rx="9" ry="12"/>
+      </g>
+      <circle class="leaf" style="animation-delay:.8s" cx="80" cy="44" r="5" fill="#e2694f"/>
+    </svg>
+    <h1>우리들의 성장 기록</h1>
+    <p class="sub">2026 석정초 지역공동 SW영재학급 졸업 리포트</p>
+  </div>
+  <div class="grid" id="grid" aria-live="polite"><p class="note" style="grid-column:1/-1;text-align:center">불러오는 중…</p></div>
+</section>
+
+<section id="app" class="hidden">
+  <header class="bar">
+    <button class="btn ghost" id="back" type="button">← 목록</button>
+    <span class="t" id="bartitle">성장 기록</span>
+    <button class="btn ghost noprint" id="print" type="button">인쇄 / PDF</button>
+    <button class="btn ghost" id="theme" type="button" aria-label="화면 밝기 전환">◐</button>
+  </header>
+  <main class="wrap" id="view"></main>
+  <button class="btn ghost noprint hidden" id="totop" type="button">↑ 목차</button>
+</section>
+<div id="tip" role="tooltip"></div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TREE = $('#pick .hero svg').outerHTML;
+  let list = [];
+
+  // marked가 한글·문장부호 옆 **굵게**를 놓치는 경우가 있어 렌더 뒤 텍스트 노드에서 한 번 더 처리(코드 안은 건드리지 않음)
+  function fixBold(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: (n) =>
+      n.nodeValue.includes('**') && !n.parentElement.closest('code,pre') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT});
+    const nodes = []; let n; while ((n = w.nextNode())) nodes.push(n);
+    for (const t of nodes) {
+      const parts = t.nodeValue.split(/\*\*([^*\n]+?)\*\*/);
+      if (parts.length < 3) continue;
+      const frag = document.createDocumentFragment();
+      parts.forEach((p, i) => { if (i % 2) { const s = document.createElement('strong'); s.textContent = p; frag.appendChild(s); } else if (p) frag.appendChild(document.createTextNode(p)); });
+      t.replaceWith(frag);
+    }
+  }
+  const renderMd = (md) => {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = DOMPurify.sanitize(marked.parse(md, {gfm: true}));
+    fixBold(tpl.content);
+    const box = document.createElement('div'); box.appendChild(tpl.content); return box.innerHTML;
+  };
+
+  async function showList() {
+    $('#app').classList.add('hidden'); $('#pick').classList.remove('hidden');
+    if (!list.length) {
+      try { list = await (await fetch('list.json', {cache: 'no-store'})).json(); }
+      catch (_) { $('#grid').innerHTML = '<p class="note" style="grid-column:1/-1;text-align:center">목록을 불러오지 못했어요. 새로고침해 주세요.</p>'; return; }
+      list.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      $('#grid').innerHTML = list.map((s) => `<button class="card" type="button" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span>${esc(s.school)} · ${esc(s.group)}</span><i>일기 ${s.diary}회 · 문제 ${s.solved}개</i></button>`).join('');
+      $('#grid').querySelectorAll('.card').forEach((c) => c.addEventListener('click', () => { location.hash = c.dataset.id; }));
+    }
+  }
+
+  async function showStudent(id) {
+    const s = list.find((x) => x.id === id);
+    if (!s) return showList();
+    $('#pick').classList.add('hidden'); $('#app').classList.remove('hidden');
+    $('#view').innerHTML = '<p class="note">불러오는 중…</p>';
+    const d = await (await fetch('data/' + id + '.json')).json();
+    $('#view').innerHTML = `
+      <div class="cover">
+        <div class="k">2026 석정초 지역공동 SW영재학급</div>
+        <h2>${esc(d.name)}</h2>
+        <div class="meta">${esc(d.school)} · ${esc(d.group)}</div>
+        ${TREE}
+      </div>
+      <details class="toc" id="toc"><summary>목차</summary><ol></ol></details>
+      <article class="md">${renderMd(d.md)}</article>`;
+    { // 성장 그래프는 '알고리즘 일기' 장 첫머리에
+      const viz = vizHtml(d);
+      const h = [...$('#view').querySelectorAll('article.md h2')].find((x) => /알고리즘 일기/.test(x.textContent) && !/부록/.test(x.textContent));
+      if (viz && h) h.insertAdjacentHTML('afterend', viz);
+    }
+    $('#view').querySelectorAll('.md a').forEach((a) => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+    const hs = [...$('#view').querySelectorAll('article.md h2')];
+    $('#toc ol').innerHTML = hs.map((h, i) => `<li><button type="button" data-i="${i}">${esc(h.textContent)}</button></li>`).join('');
+    $('#toc').classList.toggle('hidden', hs.length < 3);
+    $('#toc').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      const h = hs[+b.dataset.i]; window.scrollTo({top: h.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth'});
+    }));
+    bindTips();
+    $('#bartitle').textContent = d.name + '의 성장 기록';
+    document.title = d.name + "의 성장 기록";
+    window.scrollTo(0, 0);
+  }
+
+  // ---- 성장 그래프 (알고리즘 일기 시계열) ----
+  const fmt = (n) => (Math.round(n * 10) / 10).toLocaleString('ko-KR');
+  function niceMax(v) { if (v <= 5) return 5; const p = 10 ** Math.floor(Math.log10(v)); const m = Math.ceil(v / p); return (m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+
+  function barChart(items, title, unit) { // 세로 막대, 단일 계열
+    const W = 340, H = 180, L = 30, B = 24, T = 14, max = niceMax(Math.max(...items.map((x) => x.v), 1));
+    const bw = Math.min(32, (W - L) / items.length - 6), step = (W - L) / items.length;
+    const y = (v) => T + (H - T - B) * (1 - v / max);
+    const grid = [0, max / 2, max].map((g) => `<line class="grid-l" x1="${L}" x2="${W}" y1="${y(g)}" y2="${y(g)}"/><text class="ax" x="${L - 6}" y="${y(g) + 4}" text-anchor="end">${fmt(g)}</text>`).join('');
+    const bars = items.map((x, i) => {
+      const cx = L + step * i + step / 2, h = Math.max(H - B - y(x.v), x.v ? 2 : 0);
+      const r = Math.min(4, bw / 2, h);
+      const top = H - B - h;
+      const path = h ? `M${cx - bw / 2},${H - B} V${top + r} Q${cx - bw / 2},${top} ${cx - bw / 2 + r},${top} H${cx + bw / 2 - r} Q${cx + bw / 2},${top} ${cx + bw / 2},${top + r} V${H - B} Z` : '';
+      return `<g data-tip="${esc(x.label)}: ${fmt(x.v)}${unit}"><rect class="hit" x="${cx - step / 2}" y="${T}" width="${step}" height="${H - T}" fill="transparent"/><path class="mk" d="${path}"/>${x.v ? `<text class="val" x="${cx}" y="${top - 4}" text-anchor="middle">${fmt(x.v)}</text>` : ''}<text class="ax" x="${cx}" y="${H - 8}" text-anchor="middle">${esc(x.short || x.label)}</text></g>`;
+    }).join('');
+    return `<div class="chart"><h4>${esc(title)}</h4><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${grid}${bars}</svg></div>`;
+  }
+
+  function lineChart(pts, title) { // 누적 해결 문제
+    const W = 340, H = 180, L = 34, B = 24, T = 14, R = 8;
+    const t0 = Date.parse(pts[0].d), t1 = Math.max(Date.parse(pts[pts.length - 1].d), t0 + 864e5);
+    const max = niceMax(pts[pts.length - 1].v);
+    const x = (d) => L + (W - L - R) * (Date.parse(d) - t0) / (t1 - t0), y = (v) => T + (H - T - B) * (1 - v / max);
+    const grid = [0, max / 2, max].map((g) => `<line class="grid-l" x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}"/><text class="ax" x="${L - 6}" y="${y(g) + 4}" text-anchor="end">${fmt(g)}</text>`).join('');
+    const months = []; const s = new Date(t0); s.setDate(1); s.setMonth(s.getMonth() + 1);
+    for (const m = s; m.getTime() <= t1; m.setMonth(m.getMonth() + 1)) months.push(new Date(m));
+    const mt = months.map((m) => `<text class="ax" x="${x(m.toISOString())}" y="${H - 8}" text-anchor="middle">${m.getMonth() + 1}월</text>`).join('');
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.d).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+    const dots = pts.map((p) => `<g data-tip="${esc(p.d)} · 이날 ${fmt(p.s)}문제 · 누적 ${fmt(p.v)}문제"><circle class="hit" cx="${x(p.d)}" cy="${y(p.v)}" r="9" fill="transparent"/><circle class="mk" cx="${x(p.d)}" cy="${y(p.v)}" r="${pts.length > 40 ? 2.5 : 4}"/></g>`).join('');
+    const last = pts[pts.length - 1];
+    return `<div class="chart"><h4>${esc(title)}</h4><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${grid}${mt}<path class="ln" d="${d}"/>${dots}<text class="val" x="${x(last.d) - 4}" y="${y(last.v) - 8}" text-anchor="end">${fmt(last.v)}</text></svg></div>`;
+  }
+
+  function hbarChart(items, title) { // 가로 막대 (레벨업 능력)
+    const W = 420, rowH = 26, L = 220, H = items.length * rowH + 6, max = Math.max(...items.map((x) => x.v), 1);
+    const rows = items.map((x, i) => {
+      const w = Math.max(3, (W - L - 30) * x.v / max), yy = i * rowH + 4;
+      return `<g data-tip="${esc(x.label)}: ${x.v}번"><rect class="hit" x="0" y="${yy - 2}" width="${W}" height="${rowH}" fill="transparent"/><text class="ax" x="${L - 8}" y="${yy + 14}" text-anchor="end" style="fill:var(--ink)">${esc(x.label.length > 20 ? x.label.slice(0, 19) + '…' : x.label)}</text><path class="mk" d="M${L},${yy + 3} H${L + w - 4} Q${L + w},${yy + 3} ${L + w},${yy + 7} V${yy + 15} Q${L + w},${yy + 19} ${L + w - 4},${yy + 19} H${L} Z"/><text class="val" x="${L + w + 6}" y="${yy + 15}">${x.v}</text></g>`;
+    }).join('');
+    return `<div class="chart"><h4>${esc(title)}</h4><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${rows}</svg></div>`;
+  }
+
+  function vizHtml(d) {
+    const se = (d.series || []).filter((p) => p.d).sort((a, b) => a.d.localeCompare(b.d));
+    if (!se.length) return '';
+    let cum = 0; const pts = se.map((p) => ({d: p.d, s: p.s || 0, v: (cum += p.s || 0)}));
+    const byM = {}; se.forEach((p) => { const m = +p.d.slice(5, 7); byM[m] = (byM[m] || 0) + 1; });
+    const ms = Object.keys(byM).map(Number); const m0 = Math.min(...ms), m1 = Math.max(...ms);
+    const monthly = []; for (let m = m0; m <= m1; m++) monthly.push({label: m + '월', v: byM[m] || 0});
+    const lv = {}; se.forEach((p) => { const k = (p.lv || '').replace(/[!！]+$/, '').trim(); if (k) lv[k] = (lv[k] || 0) + 1; });
+    const lvItems = Object.entries(lv).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([label, v]) => ({label, v}));
+    const att = Math.max(...se.map((p) => p.a || 0));
+    const days = new Set(se.map((p) => p.d)).size;
+    return `<section class="viz" aria-label="알고리즘 일기 그래프">
+      <p class="note">${esc(se[0].d.replace(/-/g, '. ').replace(/\. 0/g, '. '))} ~ ${esc(se[se.length - 1].d.replace(/-/g, '. ').replace(/\. 0/g, '. '))}</p>
+      <div class="tiles">
+        <div class="tile"><div class="n">${se.length}</div><div class="l">일기 쓴 횟수</div></div>
+        <div class="tile"><div class="n">${fmt(cum)}</div><div class="l">해결한 문제 (합계)</div></div>
+        <div class="tile"><div class="n">${fmt(cum / se.length)}</div><div class="l">한 번에 평균 해결</div></div>
+        <div class="tile"><div class="n">${fmt(att)}</div><div class="l">한 문제 최다 시도</div></div>
+      </div>
+      <div class="charts">
+        ${pts.length > 1 ? lineChart(pts, '누적 해결 문제') : ''}
+        ${barChart(monthly, '월별 일기 횟수', '회')}
+        ${lvItems.length ? hbarChart(lvItems, '많이 레벨업한 능력') : ''}
+      </div>
+    </section>`;
+  }
+
+  function bindTips() {
+    const tip = $('#tip');
+    $('#view').querySelectorAll('[data-tip]').forEach((g) => {
+      const show = (e) => { tip.textContent = g.dataset.tip; tip.style.opacity = 1; const p = e.touches ? e.touches[0] : e; tip.style.left = Math.min(p.clientX + 12, innerWidth - 250) + 'px'; tip.style.top = (p.clientY - 34) + 'px'; };
+      g.addEventListener('mousemove', show); g.addEventListener('touchstart', show, {passive: true});
+      g.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+    });
+  }
+  window.addEventListener('scroll', () => {
+    const t = $('#toc'); if (!t || $('#app').classList.contains('hidden')) return $('#totop').classList.add('hidden');
+    $('#totop').classList.toggle('hidden', t.getBoundingClientRect().bottom > 0);
+  }, {passive: true});
+  $('#totop').addEventListener('click', () => { const t = $('#toc'); t.open = true; window.scrollTo({top: t.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth'}); });
+
+  async function route() {
+    await showList();
+    const id = location.hash.slice(1);
+    if (id) await showStudent(id); else document.title = '2026 석정초 지역공동 SW영재학급 · 졸업 리포트';
+  }
+  window.addEventListener('hashchange', route);
+  $('#back').addEventListener('click', () => { location.hash = ''; });
+  $('#print').addEventListener('click', () => window.print());
+  $('#theme').addEventListener('click', () => {
+    const r = document.documentElement;
+    const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    r.dataset.theme = dark ? 'light' : 'dark';
+  });
+  route();
+})();
+</script>
+</body>
+</html>
