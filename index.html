@@ -160,6 +160,33 @@ article.md{background:var(--card);border:1px solid var(--line);border-radius:18p
 .md details summary{cursor:pointer;font-weight:500}
 .md details[open] summary{margin-bottom:6px;color:var(--green)}
 @media print{#totop,.toc{display:none!important}.md details{border:0;padding:0}.md details>*{display:block}}
+
+/* 학급 소개 */
+#pick .k{color:var(--coral);font-weight:700;letter-spacing:.08em;font-size:.85rem;margin:0}
+.about{max-width:900px;margin:18px auto 0;padding:0 20px}
+.about .lead{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px clamp(18px,3vw,30px);font-size:1.02rem}
+.about .lead p{margin:0 0 10px}.about .lead p:last-child{margin:0}
+.about h2{font-family:var(--serif);color:var(--green);font-size:1.3rem;margin:30px 0 12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.stat .n{font-size:1.7rem;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;line-height:1.3}
+.stat .l{color:var(--muted);font-size:.85rem}
+.areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.area{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--green);border-radius:14px;padding:14px 16px}
+.area h3{margin:0 0 4px;font-size:1.05rem;color:var(--green)}
+.area p{margin:0;font-size:.9rem;color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.step{background:var(--green-soft);border-radius:14px;padding:14px 16px}
+.step b{color:var(--green)}.step p{margin:4px 0 0;font-size:.9rem}
+.year{list-style:none;margin:0;padding:0;border-left:3px solid var(--line)}
+.year li{position:relative;padding:0 0 14px 20px}
+.year li::before{content:"";position:absolute;left:-8px;top:7px;width:13px;height:13px;border-radius:50%;background:var(--green)}
+.year li.end::before{background:var(--coral)}
+.year b{display:block;color:var(--green)}.year span{color:var(--muted);font-size:.92rem}
+.gridhead{max-width:900px;margin:34px auto 0;padding:0 20px}
+.gridhead h2{font-family:var(--serif);color:var(--green);font-size:1.3rem;margin:0}
+.gridhead p{margin:2px 0 0;color:var(--muted)}
+#pick .grid{margin-top:14px}
 </style>
 
 <section id="pick">
@@ -180,9 +207,45 @@ article.md{background:var(--card);border:1px solid var(--line);border-radius:18p
       </g>
       <circle class="leaf" style="animation-delay:.8s" cx="80" cy="44" r="5" fill="#e2694f"/>
     </svg>
-    <h1>우리들의 성장 기록</h1>
-    <p class="sub">2026 석정초 지역공동 SW영재학급 졸업 리포트</p>
+    <p class="k">2026 졸업 리포트</p>
+    <h1>석정초 지역공동 SW영재학급</h1>
+    <p class="sub">2026년 3월 30일부터 12월 14일까지, 열여섯 명이 함께 자란 기록</p>
   </div>
+
+  <div class="about">
+    <div class="lead">
+      <p><b>석정초 지역공동 SW영재학급</b>은 인천석정초등학교에 마련된 소프트웨어 영재학급입니다. 한 학교 안에서만 운영하는 학급이 아니라, 인천 곳곳의 여러 학교에서 모인 학생들이 함께 배우는 <b>지역공동</b> 학급입니다.</p>
+      <p>학생들은 매주 월요일 방과 후(오후 3시 40분~6시 10분) 석정초에 모여 알고리즘, 수학·과학, 데이터, 사람과 컴퓨터의 만남(HCI)을 공부했습니다. 수업이 없는 날에도 문제를 풀고 그 과정을 <b>알고리즘 일기</b>에 남겼고, 한 해의 마지막에는 직접 만든 프로그램을 인터넷에 올려 친구들과 가족에게 선보입니다.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <h2>무엇을 배웠나요</h2>
+    <div class="areas">
+      <div class="area"><h3>알고리즘</h3><p>정보올림피아드 기출 문제로 탐색·정렬·재귀·최단 경로·그래프·백트래킹을 익히고, 문제를 더 빠르고 단순하게 푸는 방법을 찾았습니다.</p></div>
+      <div class="area"><h3>수학·과학 융합</h3><p>물리 엔진으로 공과 행성을 움직여 보고, 스포츠 명장면과 음식점 경영을 숫자로 풀어 보고, 오일러 프로젝트 문제를 직접 만들었습니다.</p></div>
+      <div class="area"><h3>데이터 과학</h3><p>웹에서 데이터를 모으는 프로그램을 만들고, 야구 기록을 분석해 선수의 가치를 따져 보았습니다.</p></div>
+      <div class="area"><h3>HCI·프로그래밍</h3><p>유니티로 게임을 만들고, 16진수·유니코드·점화식을 탐구하고, AI와 함께 코딩한 작품을 깃허브에 올려 누구나 쓸 수 있게 공개했습니다.</p></div>
+    </div>
+
+    <h2>어떻게 배웠나요</h2>
+    <div class="steps">
+      <div class="step"><b>수행</b><p>컴퓨터로 직접 만들고 실행하며 문제를 해결합니다.</p></div>
+      <div class="step"><b>몰입</b><p>그 활동 밑에 깔린 수학·과학·컴퓨터 개념을 깊이 파고듭니다.</p></div>
+      <div class="step"><b>토의</b><p>만든 것과 알게 된 것을 친구들 앞에서 발표하고 의견을 나눕니다.</p></div>
+    </div>
+
+    <h2>우리의 한 해</h2>
+    <ol class="year">
+      <li><b>3~5월</b><span>물리 엔진 시뮬레이션으로 시작해 정보올림피아드 기출, 스포츠 리터러시, 음식점 경영 시뮬레이션, 동적 계획법</span></li>
+      <li><b>6~7월</b><span>최단 경로·백트래킹·그래프 알고리즘, 유니티 게임 만들기, 웹 크롤링</span></li>
+      <li><b>8~9월</b><span>야구 데이터 분석, 컴퓨터과학과 수학의 차이, 나만의 알고리즘 공부 계획</span></li>
+      <li><b>10~11월</b><span>프로그래밍의 이해: 게임 규칙 설계, 콜라츠 추측, 점화식, AI와 함께하는 바이브코딩</span></li>
+      <li><b>12월</b><span>작품 기획서를 다듬고 깃허브에 올려 호스팅하기</span></li>
+      <li class="end"><b>12월 14일</b><span>작품 발표회와 졸업식</span></li>
+    </ol>
+  </div>
+
+  <div class="gridhead"><h2>졸업생 열여섯 명의 기록</h2><p>이름을 누르면 한 해의 성장 기록이 열립니다.</p></div>
   <div class="grid" id="grid" aria-live="polite"><p class="note" style="grid-column:1/-1;text-align:center">불러오는 중…</p></div>
 </section>
 
@@ -231,6 +294,9 @@ article.md{background:var(--card);border:1px solid var(--line);border-radius:18p
       try { list = await (await fetch('list.json', {cache: 'no-store'})).json(); }
       catch (_) { $('#grid').innerHTML = '<p class="note" style="grid-column:1/-1;text-align:center">목록을 불러오지 못했어요. 새로고침해 주세요.</p>'; return; }
       list.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      const sum = (k) => list.reduce((t, x) => t + (x[k] || 0), 0);
+      $('#stats').innerHTML = [[list.length + '명', '졸업생'], [new Set(list.map((x) => x.school)).size + '곳', '함께 모인 학교'], ['28번', '월요일 수업 (회당 3시간)'], [sum('diary').toLocaleString() + '편', '알고리즘 일기'], [sum('solved').toLocaleString() + '개', '일기에 기록한 푼 문제']]
+        .map(([n, l]) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
       $('#grid').innerHTML = list.map((s) => `<button class="card" type="button" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span>${esc(s.school)} · ${esc(s.group)}</span><i>일기 ${s.diary}회 · 문제 ${s.solved}개</i></button>`).join('');
       $('#grid').querySelectorAll('.card').forEach((c) => c.addEventListener('click', () => { location.hash = c.dataset.id; }));
     }
