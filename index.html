@@ -183,10 +183,94 @@ article.md{background:var(--card);border:1px solid var(--line);border-radius:18p
 .year li::before{content:"";position:absolute;left:-8px;top:7px;width:13px;height:13px;border-radius:50%;background:var(--green)}
 .year li.end::before{background:var(--coral)}
 .year b{display:block;color:var(--green)}.year span{color:var(--muted);font-size:.92rem}
+.about .boards{display:flex;flex-wrap:wrap;gap:8px}
+.about .boards a{padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;color:var(--green);text-decoration:none;font-size:.9rem}
+.about .boards a:hover{border-color:var(--green)}
+.yhint{margin:-6px 0 10px;color:var(--muted);font-size:.9rem}
+.year2 details{border-left:3px solid var(--line);padding:0 0 10px 18px;position:relative}
+.year2 details::before{content:"";position:absolute;left:-8px;top:8px;width:13px;height:13px;border-radius:50%;background:var(--green)}
+.year2 details.end::before{background:var(--coral)}
+.year2 summary{cursor:pointer;list-style:none}
+.year2 summary::-webkit-details-marker{display:none}
+.year2 summary b{color:var(--green);margin-right:8px;font-variant-numeric:tabular-nums}
+.year2 summary i{font-style:normal;font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:6px}
+.year2 details[open] summary{color:var(--green)}
+.year2 p{margin:6px 0;font-size:.93rem}
+.year2 .ll{display:flex;flex-wrap:wrap;gap:6px 12px}
+.year2 a{color:var(--green);font-size:.9rem}
 .gridhead{max-width:900px;margin:34px auto 0;padding:0 20px}
 .gridhead h2{font-family:var(--serif);color:var(--green);font-size:1.3rem;margin:0}
 .gridhead p{margin:2px 0 0;color:var(--muted)}
 #pick .grid{margin-top:14px}
+
+/* 활동 카드 */
+.tabs{display:flex;gap:6px;margin:-8px 0 22px;position:sticky;top:57px;z-index:4;background:var(--paper);padding:8px 0}
+.tabs button{flex:1;padding:11px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
+.tabs button.on{background:var(--green);border-color:var(--green);color:#fff}
+.cbar{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 20px;margin-bottom:18px}
+.cnote{margin:0 0 10px;color:var(--muted);font-size:.92rem}
+.prog{display:flex;align-items:center;gap:10px;font-size:.88rem;color:var(--muted);margin-bottom:10px}
+.prog i{flex:1;height:8px;border-radius:4px;background:var(--green-soft);overflow:hidden}
+.prog b{display:block;height:100%;width:0;background:var(--coral);transition:width .3s}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{display:inline-block;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:.82rem}
+button.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip.area{background:var(--green-soft);border-color:transparent;color:var(--green);font-weight:700}
+.tl{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.mo{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:.8rem;line-height:1.3}
+.mo span{color:var(--coral);font-size:.55rem;letter-spacing:1px}
+.mo:hover{border-color:var(--green)}
+.acard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px clamp(16px,3vw,26px) 20px;margin-bottom:16px;transition:box-shadow .3s,border-color .3s}
+.acard.done{border-color:color-mix(in srgb,var(--green) 45%,var(--line))}
+.acard.flash{box-shadow:0 0 0 3px var(--coral)}
+.ac-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ac-date{font-weight:700;color:var(--coral);margin-right:4px}
+.chk{margin-left:auto;font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:5px;cursor:pointer}
+.chk input{width:17px;height:17px;accent-color:var(--green)}
+.acard h3{font-family:var(--serif);font-size:1.3rem;color:var(--ink);margin:8px 0 10px}
+.lesson{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin-bottom:12px;font-size:.93rem}
+.lesson summary{cursor:pointer;color:var(--ink)}
+.lesson summary span{font-size:.78rem;font-weight:700;color:var(--green);border:1px solid var(--green);border-radius:6px;padding:0 5px;margin-right:4px}
+.lesson p{margin:8px 0}
+.lesson .ll{display:flex;flex-wrap:wrap;gap:6px 12px}
+.lesson a{color:var(--green)}
+.shots{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory}
+.shot{flex:0 0 auto;max-width:min(100%,560px);padding:0;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden;scroll-snap-align:start;cursor:zoom-in}
+.shot img{display:block;height:auto;max-height:260px;width:auto;max-width:100%}
+.shots.sm .shot img{max-height:140px}
+.shot:hover{border-color:var(--green)}
+.lks{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.lk{display:inline-flex;align-items:center;padding:7px 13px;border-radius:10px;border:1.5px solid var(--line);color:var(--green);background:var(--card);font-size:.9rem;font-weight:500;text-decoration:none}
+.lk:hover{border-color:var(--green)}
+.lk.play{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+.lk.try{border-style:dashed}
+.embed iframe{width:100%;height:min(70vh,620px);border:1px solid var(--line);border-radius:12px;background:#000}
+.said{margin:4px 0 12px;padding:10px 16px;border-left:4px solid var(--coral);background:light-dark(#fff6f2,#2a1d19);border-radius:0 12px 12px 0;font-family:var(--serif);white-space:pre-line}
+.said span{display:block;font-family:var(--sans);font-size:.75rem;font-weight:700;color:var(--coral);margin-bottom:2px}
+.fb h4,.cmp h4{margin:0 0 4px;font-size:.85rem;color:var(--green)}
+.fb p{margin:0 0 8px}
+.ai-btn{width:100%;margin-top:6px;padding:11px;border-radius:12px;border:1.5px dashed var(--green);background:transparent;color:var(--green);font-weight:700;text-align:left}
+.ai-btn::after{content:" ＋";float:right}
+.ai-btn.on::after{content:" －"}
+.ai{margin-top:10px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px}
+@media (max-width:640px){.cmp{grid-template-columns:1fr}}
+.cmp>div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.cmp .mine{background:var(--paper)}
+.cmp .mine img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.cmp .mine p{font-family:var(--serif);font-size:.92rem;white-space:pre-line}
+.cmp .sug{background:light-dark(#f4fbf7,#16231e)}
+.cmp .sug.md table{font-size:.86rem}
+.why{margin:10px 0 0;font-size:.93rem}
+.why b{color:var(--coral);margin-right:6px}
+.aino{margin:4px 0 0;color:var(--muted);font-size:.8rem}
+#lb{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
+#lb::backdrop{background:rgba(0,0,0,.78)}
+#lb .in{display:flex;flex-direction:column;align-items:center;gap:8px}
+#lb img{max-width:94vw;max-height:82vh;border-radius:10px;background:#fff}
+#lb .row{display:flex;gap:8px;align-items:center;color:#fff;font-size:.9rem}
+#lb .row button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:8px 14px}
+@media print{.tabs,.cbar,.lks,.chk,.embed,.ai-btn,.aino{display:none!important}.ai.hidden{display:block!important}.pane.hidden{display:block!important}.acard{break-inside:avoid-page}.shots{flex-wrap:wrap;overflow:visible}}
 </style>
 
 <section id="pick">
@@ -209,13 +293,14 @@ article.md{background:var(--card);border:1px solid var(--line);border-radius:18p
     </svg>
     <p class="k">2026 졸업 리포트</p>
     <h1>석정초 지역공동 SW영재학급</h1>
-    <p class="sub">2026년 3월 30일부터 12월 14일까지, 열여섯 명이 함께 자란 기록</p>
+    <p class="sub">2026. 3. 30. ~ 12. 14. · 졸업생 16명</p>
   </div>
 
   <div class="about">
     <div class="lead">
-      <p><b>석정초 지역공동 SW영재학급</b>은 인천석정초등학교에 마련된 소프트웨어 영재학급입니다. 한 학교 안에서만 운영하는 학급이 아니라, 인천 곳곳의 여러 학교에서 모인 학생들이 함께 배우는 <b>지역공동</b> 학급입니다.</p>
-      <p>학생들은 매주 월요일 방과 후(오후 3시 40분~6시 10분) 석정초에 모여 알고리즘, 수학·과학, 데이터, 사람과 컴퓨터의 만남(HCI)을 공부했습니다. 수업이 없는 날에도 문제를 풀고 그 과정을 <b>알고리즘 일기</b>에 남겼고, 한 해의 마지막에는 직접 만든 프로그램을 인터넷에 올려 친구들과 가족에게 선보입니다.</p>
+      <p>인천석정초등학교에서 운영하는 지역공동 소프트웨어 영재학급입니다. 인천 여러 학교에서 온 학생들이 매주 월요일 오후 3시 40분부터 6시 10분까지 석정초에 모여 수업을 들었습니다.</p>
+      <p>1학기에는 알고리즘, 수학·과학, 데이터를 배웠고, 2학기에는 퍼즐과 게임을 직접 만들었습니다. 수업이 없는 날에는 문제를 풀고 <b>알고리즘 일기</b>를 썼습니다. 수업 자료와 학생 작품은 모두 패들렛에 남아 있습니다.</p>
+      <p class="boards"><a href="https://padlet.com/cyms11025/2026-sw-mmtv8idd8luimz7j" target="_blank" rel="noopener noreferrer">1학기 학생 포트폴리오</a><a href="https://padlet.com/cyms11025/2026-sw-1-vojorqjst8eq7g8e" target="_blank" rel="noopener noreferrer">1학기 수업 자료</a><a href="https://padlet.com/seofuiii/2026-sw-2-s023cj6dvjzopuprxs73" target="_blank" rel="noopener noreferrer">2학기 보드</a><a href="https://padlet.com/icedukr/sw-s024uqf994ib46szjfwn" target="_blank" rel="noopener noreferrer">콜라츠 추측과 바이브코딩</a></p>
       <div class="stats" id="stats"></div>
     </div>
 
@@ -235,17 +320,11 @@ article.md{background:var(--card);border:1px solid var(--line);border-radius:18p
     </div>
 
     <h2>우리의 한 해</h2>
-    <ol class="year">
-      <li><b>3~5월</b><span>물리 엔진 시뮬레이션으로 시작해 정보올림피아드 기출, 스포츠 리터러시, 음식점 경영 시뮬레이션, 동적 계획법</span></li>
-      <li><b>6~7월</b><span>최단 경로·백트래킹·그래프 알고리즘, 유니티 게임 만들기, 웹 크롤링</span></li>
-      <li><b>8~9월</b><span>야구 데이터 분석, 컴퓨터과학과 수학의 차이, 나만의 알고리즘 공부 계획</span></li>
-      <li><b>10~11월</b><span>프로그래밍의 이해: 게임 규칙 설계, 콜라츠 추측, 점화식, AI와 함께하는 바이브코딩</span></li>
-      <li><b>12월</b><span>작품 기획서를 다듬고 깃허브에 올려 호스팅하기</span></li>
-      <li class="end"><b>12월 14일</b><span>작품 발표회와 졸업식</span></li>
-    </ol>
+    <p class="yhint">수업 날짜를 누르면 그날 한 일과 수업 자료가 열립니다.</p>
+    <div class="year2" id="year"></div>
   </div>
 
-  <div class="gridhead"><h2>졸업생 열여섯 명의 기록</h2><p>이름을 누르면 한 해의 성장 기록이 열립니다.</p></div>
+  <div class="gridhead"><h2>졸업생 16명</h2><p>이름을 누르면 수업마다 낸 작품과 피드백을 볼 수 있습니다.</p></div>
   <div class="grid" id="grid" aria-live="polite"><p class="note" style="grid-column:1/-1;text-align:center">불러오는 중…</p></div>
 </section>
 
@@ -259,6 +338,7 @@ article.md{background:var(--card);border:1px solid var(--line);border-radius:18p
   <main class="wrap" id="view"></main>
   <button class="btn ghost noprint hidden" id="totop" type="button">↑ 목차</button>
 </section>
+<dialog id="lb" aria-label="캡처 크게 보기"><div class="in"><img id="lbimg" alt="게시물 캡처"><div class="row"><button type="button" id="lbp">← 이전</button><span id="lbcap"></span><button type="button" id="lbn">다음 →</button><button type="button" onclick="this.closest('dialog').close()">닫기</button></div></div></dialog>
 <div id="tip" role="tooltip"></div>
 
 <script>
@@ -294,6 +374,10 @@ article.md{background:var(--card);border:1px solid var(--line);border-radius:18p
       try { list = await (await fetch('list.json', {cache: 'no-store'})).json(); }
       catch (_) { $('#grid').innerHTML = '<p class="note" style="grid-column:1/-1;text-align:center">목록을 불러오지 못했어요. 새로고침해 주세요.</p>'; return; }
       list.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      try {
+        if (!LESSONS) LESSONS = await (await fetch('data/lessons.json')).json();
+        $('#year').innerHTML = LESSONS.map((l, k) => `<details${k === LESSONS.length - 1 ? ' class="end"' : ''}><summary><b>${esc(dlabel(l.date))}</b>${esc(l.title)}<i>${esc(l.area)}</i></summary><p>${esc(l.what)}</p>${l.links.length ? `<p class="ll">${l.links.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.label)}</a>`).join('')}</p>` : ''}</details>`).join('');
+      } catch (_) {}
       const sum = (k) => list.reduce((t, x) => t + (x[k] || 0), 0);
       $('#stats').innerHTML = [[list.length + '명', '졸업생'], [new Set(list.map((x) => x.school)).size + '곳', '함께 모인 학교'], ['28번', '월요일 수업 (회당 3시간)'], [sum('diary').toLocaleString() + '편', '알고리즘 일기'], [sum('solved').toLocaleString() + '개', '일기에 기록한 푼 문제']]
         .map(([n, l]) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
@@ -315,8 +399,11 @@ article.md{background:var(--card);border:1px solid var(--line);border-radius:18p
         <div class="meta">${esc(d.school)} · ${esc(d.group)}</div>
         ${TREE}
       </div>
+      <div class="tabs noprint" id="tabs"><button type="button" data-t="cards">활동 카드</button><button type="button" data-t="report">성장 리포트</button></div>
+      <div class="pane" id="pane-cards"></div>
+      <div class="pane" id="pane-report">
       <details class="toc" id="toc"><summary>목차</summary><ol></ol></details>
-      <article class="md">${renderMd(d.md)}</article>`;
+      <article class="md">${renderMd(d.md)}</article></div>`;
     { // 성장 그래프는 '알고리즘 일기' 장 첫머리에
       const viz = vizHtml(d);
       const h = [...$('#view').querySelectorAll('article.md h2')].find((x) => /알고리즘 일기/.test(x.textContent) && !/부록/.test(x.textContent));
@@ -330,9 +417,140 @@ article.md{background:var(--card);border:1px solid var(--line);border-radius:18p
       const h = hs[+b.dataset.i]; window.scrollTo({top: h.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth'});
     }));
     bindTips();
+    const cards = await loadCards(id);
+    if (cards.length) { $('#pane-cards').innerHTML = cardsHtml(id, cards); bindCards($('#pane-cards'), id, cards.length); }
+    const tab = (t) => {
+      if (!cards.length) t = 'report';
+      $('#tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+      $('#pane-cards').classList.toggle('hidden', t !== 'cards'); $('#pane-report').classList.toggle('hidden', t !== 'report');
+      sessionStorage.setItem('tab', t);
+    };
+    $('#tabs').classList.toggle('hidden', !cards.length);
+    $('#tabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { tab(b.dataset.t); window.scrollTo({top: $('#tabs').offsetTop - 60}); }));
+    tab(sessionStorage.getItem('tab') || 'cards');
     $('#bartitle').textContent = d.name + '의 성장 기록';
     document.title = d.name + "의 성장 기록";
     window.scrollTo(0, 0);
+  }
+
+  // ---- 활동 카드 ----
+  let LESSONS = null;
+  const AREAS = ['알고리즘', '수과학 융합', '데이터 과학', 'HCI'];
+  const md2 = (s) => s ? renderMd(s) : '';
+  const dlabel = (d) => d ? (+d.slice(5, 7)) + '월 ' + (+d.slice(8, 10)) + '일' : '';
+  async function loadCards(id) {
+    try {
+      if (!LESSONS) LESSONS = await (await fetch('data/lessons.json')).json();
+      const r = await fetch('data/c' + id.slice(1) + '.json');
+      return r.ok ? (await r.json()).cards : [];
+    } catch (_) { return []; }
+  }
+  function cardsHtml(id, cards) {
+    const LK = Object.fromEntries(LESSONS.map((l) => [l.key, l]));
+    const doneKey = 'done-' + id;
+    const done = new Set(JSON.parse(localStorage.getItem(doneKey) || '[]'));
+    const areas = AREAS.filter((a) => cards.some((c) => (LK[c.lesson] || {}).area === a));
+    const months = {}; cards.forEach((c, i) => { const m = +c.date.slice(5, 7); (months[m] ||= []).push(i); });
+    const chips = [['all', '전체'], ['s1', '1학기'], ['s2', '2학기'], ...areas.map((a) => ['a:' + a, a])]
+      .map(([k, t], i) => `<button type="button" class="chip f${i ? '' : ' on'}" data-f="${esc(k)}">${esc(t)}</button>`).join('');
+    const tl = Object.keys(months).map(Number).sort((a, b) => a - b)
+      .map((m) => `<button type="button" class="mo" data-i="${months[m][0]}"><b>${m}월</b><span>${'●'.repeat(Math.min(months[m].length, 5))}</span></button>`).join('');
+    const body = cards.map((c, i) => {
+      const ls = LK[c.lesson] || null;
+      const sem = c.date < '2026-08-15' ? 's1' : 's2';
+      const shots = c.posts.flatMap((p) => p.shots.map((s) => ({...s, cap: p.board + (p.dates[0] ? ' · ' + p.dates[0] : '')})));
+      const wishes = c.posts.filter((p) => p.wish).map((p) => p.wish);
+      const files = c.posts.some((p) => p.file);
+      const links = [
+        ...c.links.filter((l) => l.play).map((l) => `<a class="lk play" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">▶ ${esc(l.label === '작품 열기' ? '작품 실행' : l.label)}</a>`),
+        ...(c.play ? [`<button type="button" class="lk try" data-url="${esc(c.play)}">여기서 바로 해 보기</button>`] : []),
+        ...wishes.slice(0, 3).map((u, k) => `<a class="lk" href="${esc(u)}" target="_blank" rel="noopener noreferrer">패들렛 원본${wishes.length > 1 ? ' ' + (k + 1) : ''}${files && k === 0 ? ' (첨부 파일)' : ''}</a>`),
+        ...c.links.filter((l) => !l.play).map((l) => `<a class="lk" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`),
+      ].join('');
+      const lessonBox = ls ? `<details class="lesson"><summary><span>이날 수업</span> ${esc(dlabel(ls.date))} · ${esc(ls.title)}</summary>
+          <p>${esc(ls.what)}</p>
+          ${ls.links.length ? `<p class="ll">${ls.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join('')}</p>` : ''}
+          ${ls.shots.length ? `<div class="shots sm">${ls.shots.map((s) => `<button type="button" class="shot" data-src="${esc(s.src)}" data-cap="선생님이 올린 수업 자료"><img loading="lazy" src="${esc(s.src)}" alt="수업 자료 캡처"></button>`).join('')}</div>` : ''}
+        </details>` : '';
+      const better = c.better ? `<div class="aiwrap">
+          <button type="button" class="ai-btn" aria-expanded="false">AI가 제안하는 더 좋은 제출물</button>
+          <div class="ai hidden">
+            <div class="cmp">
+              <div class="mine"><h4>내가 낸 것</h4>${shots[0] ? `<img loading="lazy" src="${esc(shots[0].src)}" alt="내 제출물">` : ''}${c.said ? `<p>${esc(c.said)}</p>` : ''}</div>
+              <div class="sug md"><h4>AI 제안</h4>${md2(c.better.md)}</div>
+            </div>
+            ${c.better.why ? `<p class="why"><b>달라진 점</b> ${esc(c.better.why)}</p>` : ''}
+            <p class="aino">AI가 쓴 예시예요. 정답이 아니라 다음에 낼 때 참고할 한 가지 방법이에요.</p>
+          </div></div>` : '';
+      return `<article class="acard${done.has(i) ? ' done' : ''}" id="card-${i}" data-sem="${sem}" data-area="${esc(ls ? ls.area : '')}">
+        <div class="ac-top"><span class="ac-date">${esc(dlabel(c.date))}</span>${ls ? `<span class="chip area">${esc(ls.area)}</span>` : ''}${c.kind ? `<span class="chip kind">${esc(c.kind)}</span>` : ''}
+          <label class="chk"><input type="checkbox" data-i="${i}"${done.has(i) ? ' checked' : ''}> 돌아봤어요</label></div>
+        <h3>${esc(c.title)}</h3>
+        ${lessonBox}
+        ${shots.length ? `<div class="shots">${shots.map((s) => `<button type="button" class="shot" data-src="${esc(s.src)}" data-cap="${esc(s.cap)}"><img loading="lazy" src="${esc(s.src)}" alt="${esc(c.title)} 캡처" width="${s.w}" height="${s.h}"></button>`).join('')}</div>` : ''}
+        ${links ? `<div class="lks">${links}</div>` : ''}
+        <div class="embed hidden"></div>
+        ${c.said ? `<blockquote class="said"><span>내가 쓴 말</span>${esc(c.said)}</blockquote>` : ''}
+        <div class="fb"><h4>선생님 피드백</h4>${md2(c.feedback)}</div>
+        ${better}
+      </article>`;
+    }).join('');
+    return `<section class="cards" data-id="${esc(id)}">
+      <div class="cbar">
+        <p class="cnote">수업마다 무엇을 했고 무엇을 냈는지, 실제 게시물 캡처와 링크로 모았어요. 캡처를 누르면 크게 보여요.</p>
+        <div class="prog"><span id="progt"></span><i><b id="progb"></b></i></div>
+        <div class="filters">${chips}</div>
+        <div class="tl">${tl}</div>
+      </div>
+      ${body}
+    </section>`;
+  }
+  function bindCards(root, id, n) {
+    const doneKey = 'done-' + id;
+    const prog = () => {
+      const k = root.querySelectorAll('.acard.done').length;
+      $('#progt').textContent = `돌아본 카드 ${k} / ${n}`; $('#progb').style.width = (100 * k / n) + '%';
+    };
+    prog();
+    root.querySelectorAll('.chk input').forEach((cb) => cb.addEventListener('change', () => {
+      cb.closest('.acard').classList.toggle('done', cb.checked);
+      localStorage.setItem(doneKey, JSON.stringify([...root.querySelectorAll('.chk input:checked')].map((x) => +x.dataset.i)));
+      prog();
+    }));
+    root.querySelectorAll('.chip.f').forEach((b) => b.addEventListener('click', () => {
+      root.querySelectorAll('.chip.f').forEach((x) => x.classList.toggle('on', x === b));
+      const f = b.dataset.f;
+      root.querySelectorAll('.acard').forEach((a) => {
+        const show = f === 'all' || f === a.dataset.sem || (f.startsWith('a:') && f.slice(2) === a.dataset.area);
+        a.classList.toggle('hidden', !show);
+      });
+    }));
+    root.querySelectorAll('.mo').forEach((b) => b.addEventListener('click', () => {
+      root.querySelector('.chip.f').click();
+      const el = $('#card-' + b.dataset.i); window.scrollTo({top: el.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth'});
+      el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200);
+    }));
+    root.querySelectorAll('.ai-btn').forEach((b) => b.addEventListener('click', () => {
+      const box = b.nextElementSibling; const open = box.classList.toggle('hidden') === false;
+      b.setAttribute('aria-expanded', open); b.classList.toggle('on', open);
+    }));
+    root.querySelectorAll('.lk.try').forEach((b) => b.addEventListener('click', () => {
+      const box = b.closest('.acard').querySelector('.embed');
+      if (box.classList.toggle('hidden')) { box.innerHTML = ''; b.textContent = '여기서 바로 해 보기'; return; }
+      box.innerHTML = `<iframe src="${esc(b.dataset.url)}" title="작품 실행 화면" loading="lazy" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-forms"></iframe>
+        <p class="note">화면이 비어 있으면 위의 ‘작품 실행’으로 새 창에서 열어 주세요.</p>`;
+      b.textContent = '실행 화면 닫기';
+    }));
+    const shots = [...root.querySelectorAll('.shot')];
+    shots.forEach((s) => s.addEventListener('click', () => openBox(s, shots)));
+  }
+  function openBox(s, all) {
+    const dlg = $('#lb'); let i = all.indexOf(s);
+    const set = () => { const x = all[i]; $('#lbimg').src = x.dataset.src; $('#lbcap').textContent = x.dataset.cap + `  (${i + 1}/${all.length})`; };
+    set(); if (!dlg.open) dlg.showModal();
+    dlg.onkeydown = (e) => { if (e.key === 'ArrowRight') { i = (i + 1) % all.length; set(); } if (e.key === 'ArrowLeft') { i = (i - 1 + all.length) % all.length; set(); } };
+    $('#lbn').onclick = () => { i = (i + 1) % all.length; set(); };
+    $('#lbp').onclick = () => { i = (i - 1 + all.length) % all.length; set(); };
   }
 
   // ---- 성장 그래프 (알고리즘 일기 시계열) ----
@@ -414,7 +632,7 @@ article.md{background:var(--card);border:1px solid var(--line);border-radius:18p
     });
   }
   window.addEventListener('scroll', () => {
-    const t = $('#toc'); if (!t || $('#app').classList.contains('hidden')) return $('#totop').classList.add('hidden');
+    const t = $('#toc'); if (!t || $('#app').classList.contains('hidden') || $('#pane-report')?.classList.contains('hidden')) return $('#totop').classList.add('hidden');
     $('#totop').classList.toggle('hidden', t.getBoundingClientRect().bottom > 0);
   }, {passive: true});
   $('#totop').addEventListener('click', () => { const t = $('#toc'); t.open = true; window.scrollTo({top: t.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth'}); });
