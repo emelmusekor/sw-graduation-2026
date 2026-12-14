@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>파이프 퍼즐</title>
+<style>
+:root{--bg:#eef1ef;--board:#f7f9f8;--line:#cfd8d6;--pipe:#3b4a54;--water:#1e88e5;--lock:#cddad6;--ink:#12303d;--mute:#5d707a;--ok:#1b8a5a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12181b;--board:#1a2226;--line:#2a363b;--pipe:#8798a1;--water:#4cb8ff;--lock:#2c3a40;--ink:#e3edf0;--mute:#8fa1a9;--ok:#5fd6a0}}
+:root[data-theme="dark"]{--bg:#12181b;--board:#1a2226;--line:#2a363b;--pipe:#8798a1;--water:#4cb8ff;--lock:#2c3a40;--ink:#e3edf0;--mute:#8fa1a9;--ok:#5fd6a0}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scrollbar-gutter:stable}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px 16px 32px}
+h1{font-size:1.6rem;margin:0 0 4px;font-weight:800;letter-spacing:-.02em}
+p.rule{margin:0 0 14px;max-width:560px;color:var(--mute);font-size:.9rem;line-height:1.55;text-align:center}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-bottom:12px}
+button{font:inherit;font-size:.9rem;font-weight:700;color:var(--ink);background:var(--board);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+.stat{display:flex;gap:18px;font-variant-numeric:tabular-nums;margin-bottom:10px;font-size:.95rem}
+#msg{min-height:1.5em;font-weight:700;color:var(--ok);margin-bottom:8px}
+canvas{image-rendering:pixelated;display:block;border:3px solid var(--pipe);border-radius:0;box-sizing:content-box;background:var(--board);touch-action:none;cursor:pointer;flex:none;user-select:none}
+canvas.won{border-color:var(--ok)}
+.zoom{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--mute)}
+.bar.below{margin:14px 0 0}
+.zoom input{width:150px;accent-color:var(--water)}
+select{font:inherit;font-size:.9rem;color:var(--ink);background:var(--board);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+select:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+</style>
+</head>
+<body>
+<h1>파이프 퍼즐</h1>
+<p class="rule">모든 파이프에 물이 채워지게 파이프를 돌리세요. 우클릭을 눌른상태로 드래그를하면 파이프가 고정 됩니다. Shift/Ctrl과 클릭을 함께 누르면 파이프가 반대로 돌아갑니다.</p>
+<div class="stat"><span>시간 <b id="time">0:00</b></span></div>
+<div id="msg" role="status"></div>
+<canvas id="cv" tabindex="0" aria-label="파이프 퍼즐 보드"></canvas>
+<div class="bar below">
+  <button id="new">다시하기</button>
+  <button id="reset">처음부터</button>
+  <button id="theme">테마: 화이트</button>
+  <label class="zoom">판 크기 <input type="range" id="zoom" min="160" max="560" step="10" value="480"></label>
+</div>
+<script>
+// 첨부한 퍼즐: V[r][j]=r행에서 j열과 j+1열 사이 경계, H[k][c]=c열에서 k행과 k+1행 사이 경계 (1=굵은 선)
+const V=['010001010','101000001','111011000','110111010','111111110','111100110','001001001','100101011','001110011','100101001'];
+const H=['0010111000','0101101110','0000001110','0000000001','0000000001','1001111010','0110100100','1010011000','0110001100'];
+const n=10,SRC=[5,5];
+const N=1,E=2,S=4,W=8,D=[N,E,S,W],DX={1:[0,-1],2:[1,0],4:[0,1],8:[-1,0]},OPP={1:4,2:8,4:1,8:2};
+const rot=m=>((m<<1)|(m>>3))&15,rotb=m=>((m>>1)|(m<<3))&15,R=k=>Math.floor(Math.random()*k);
+const sol=[...Array(n)].map((_,y)=>[...Array(n)].map((_,x)=>
+  (y>0&&H[y-1][x]==='0'?N:0)|(x<n-1&&V[y][x]==='0'?E:0)|(y<n-1&&H[y][x]==='0'?S:0)|(x>0&&V[y][x-1]==='0'?W:0)));
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let g,start,lk,moves,t0,timer,won,filled,px,dpr=1,sty='tube';
+function nb(x,y,d){const nx=x+DX[d][0],ny=y+DX[d][1];return nx<0||ny<0||nx>=n||ny>=n?null:[nx,ny]}
+function shuffle(){
+  do{g=sol.map(r=>r.map(m=>{let k=R(4);while(k--)m=rot(m);return m}));}while(analyze());
+  start=g.map(r=>r.slice());
+}
+function setup(keep){
+  if(!keep)shuffle();else g=start.map(r=>r.slice());
+  lk=Array.from({length:n},()=>Array(n).fill(false));
+  moves=0;won=false;t0=0;clearInterval(timer);
+  cv.classList.remove('won');document.getElementById('msg').textContent='';
+  stats();layout();analyze();draw();
+}
+function layout(){
+  dpr=window.devicePixelRatio||1;
+  const z=document.getElementById('zoom'),lim=Math.max(160,Math.min(1000,document.documentElement.clientWidth-38));
+  z.max=lim;
+  if(!z.dataset.set)z.value=Math.max(240,Math.min(560,lim,innerHeight-280));
+  const k=Math.max(1,Math.floor(Math.min(+z.value,lim)*dpr/160));
+  cv.width=cv.height=160*k;px=160*k/dpr;
+  cv.style.width=cv.style.height=px+'px';
+  ctx.setTransform(1,0,0,1,0,0);
+}
+function analyze(){
+  const seen=new Set([SRC[1]*n+SRC[0]]),q=[SRC.slice()];let edges=0;
+  while(q.length){
+    const[x,y]=q.pop();
+    for(const d of D){
+      if(!(g[y][x]&d))continue;const p=nb(x,y,d);
+      if(p&&(g[p[1]][p[0]]&OPP[d])&&!seen.has(p[1]*n+p[0])){seen.add(p[1]*n+p[0]);q.push(p)}
+    }
+  }
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)for(const d of[E,S]){
+    if(!(g[y][x]&d))continue;const p=nb(x,y,d);if(p&&(g[p[1]][p[0]]&OPP[d]))edges++;
+  }
+  filled=seen;
+  return seen.size===n*n&&edges===n*n-1;
+}
+const T=16,off=document.createElement('canvas'),oc=off.getContext('2d');
+off.width=off.height=n*T;
+const STAR=['..#..','#####','.###.','.#.#.','#...#'];
+function tile(m,X,Y,wet,v,locked,src){
+  const r=(x,y,w,h)=>oc.fillRect(X+x,Y+y,w,h);
+  if(locked){oc.fillStyle=v('--lock');r(0,0,T,T)}
+  oc.fillStyle=v('--line');r(0,0,T,1);r(0,0,1,T);
+  oc.fillStyle=v('--pipe');r(5,5,6,6);
+  if(m&N)r(5,0,6,6);if(m&S)r(5,10,6,6);if(m&E)r(10,5,6,6);if(m&W)r(0,5,6,6);
+  oc.fillStyle=wet?v('--water'):v('--board');r(6,6,4,4);
+  if(m&N)r(6,0,4,6);if(m&S)r(6,10,4,6);if(m&E)r(10,6,6,4);if(m&W)r(0,6,6,4);
+  if(wet){oc.fillStyle='rgba(255,255,255,.4)';r(6,6,1,4);
+    if(m&N)r(6,0,1,6);if(m&S)r(6,10,1,6);if(m&E)r(10,6,6,1);if(m&W)r(0,6,6,1)}
+  if(src){
+    oc.fillStyle=v('--water');r(3,3,9,9);
+    oc.fillStyle=locked?v('--lock'):v('--board');r(4,4,7,7);
+    oc.fillStyle=v('--water');
+    STAR.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='#')r(5+i,5+j,1,1)}));
+  }
+  if(locked){oc.fillStyle=v('--mute');r(2,2,2,2)}
+}
+function draw(){
+  const css=getComputedStyle(document.documentElement),v=k=>css.getPropertyValue(k).trim();
+  oc.clearRect(0,0,n*T,n*T);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)tile(g[y][x],x*T,y*T,filled.has(y*n+x),v,lk[y][x],x===SRC[0]&&y===SRC[1]);
+  ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.drawImage(off,0,0,cv.width,cv.height);
+}
+function stats(){
+  const mv=document.getElementById('moves');if(mv)mv.textContent=moves;
+  const s=t0?Math.floor((Date.now()-t0)/1000):0;
+  document.getElementById('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+function cell(e){const r=cv.getBoundingClientRect(),c=cv.clientWidth/n;return[Math.floor((e.clientX-r.left-cv.clientLeft)/c),Math.floor((e.clientY-r.top-cv.clientTop)/c)]}
+const inb=(x,y)=>x>=0&&y>=0&&x<n&&y<n;
+function turn(x,y,back){
+  if(won||lk[y][x])return;
+  if(!t0){t0=Date.now();timer=setInterval(stats,250)}
+  g[y][x]=back?rotb(g[y][x]):rot(g[y][x]);moves++;
+  const ok=analyze();draw();stats();
+  if(ok){won=true;clearInterval(timer);cv.classList.add('won');
+    document.getElementById('msg').textContent='완성! '+document.getElementById('time').textContent+', 회전 '+moves+'회'}
+}
+let lp=null,drag=null,sc=null,long=false;
+function setLock(x,y){if(!inb(x,y)||lk[y][x]===drag)return;lk[y][x]=drag;draw()}
+cv.addEventListener('pointerdown',e=>{
+  cv.setPointerCapture(e.pointerId);const[x,y]=cell(e);if(!inb(x,y))return;
+  if(e.button===2){if(!won){drag=!lk[y][x];setLock(x,y)}return}
+  if(e.button!==0)return;
+  long=false;sc=[x,y];
+  lp=setTimeout(()=>{long=true;if(!won){drag=!lk[y][x];setLock(x,y)}},450);
+});
+cv.addEventListener('pointermove',e=>{if(drag===null)return;const[x,y]=cell(e);setLock(x,y)});
+cv.addEventListener('pointerup',e=>{
+  clearTimeout(lp);
+  if(e.button===2){drag=null;return}
+  const was=drag!==null;drag=null;
+  if(e.button!==0||long||was||!sc)return;
+  const[x,y]=cell(e);if(x===sc[0]&&y===sc[1])turn(x,y,e.ctrlKey||e.shiftKey||e.metaKey);
+});
+cv.addEventListener('pointercancel',()=>{clearTimeout(lp);drag=null});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+document.getElementById('new').onclick=()=>setup(false);
+document.getElementById('reset').onclick=()=>setup(true);
+document.getElementById('zoom').oninput=e=>{e.target.dataset.set=1;layout();draw()};
+addEventListener('resize',()=>{layout();draw()});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
+setup(false);
+const root=document.documentElement;
+function setTheme(t){
+  root.dataset.theme=t;
+  document.getElementById('theme').textContent='테마: '+(t==='dark'?'블랙':'화이트');
+  try{localStorage.setItem('pipesTheme',t)}catch(e){}
+  draw();
+}
+let saved=null;try{saved=localStorage.getItem('pipesTheme')}catch(e){}
+setTheme(saved==='dark'||saved==='light'?saved:(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+document.getElementById('theme').onclick=()=>setTheme(root.dataset.theme==='dark'?'light':'dark');
+</script>
+</body>
+</html>

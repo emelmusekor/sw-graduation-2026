@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SHADOW STATION - 마피아 게임</title>
+<style>
+  *{box-sizing:border-box;user-select:none;-webkit-user-select:none;margin:0;padding:0}
+  input{-webkit-user-select:text;user-select:text}
+  body{background:#060a13;color:#e2e8f0;font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow:hidden;width:100vw;height:100vh}
+  canvas{display:block;width:100vw;height:100vh}
+  .ov{position:fixed;inset:0;background:radial-gradient(circle,rgba(15,23,42,.93),rgba(4,7,15,.98));display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .hidden{display:none!important}
+  .card{background:#111827;border:1px solid #293548;border-radius:18px;padding:24px 26px;max-width:500px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.7)}
+  .title{font-size:25px;font-weight:900;text-align:center;color:#38bdf8;margin-bottom:4px}
+  .sub{text-align:center;color:#94a3b8;font-size:13px;margin-bottom:12px}
+  .rules{background:#0b1120;border:1px solid #1e293b;border-radius:10px;padding:10px 13px;font-size:12.5px;line-height:1.55;color:#cbd5e1;margin-bottom:12px}
+  .rules b{color:#38bdf8} .rules b.r{color:#fb7185}
+  .row{margin-bottom:11px}
+  .lbl{display:block;font-size:12px;color:#94a3b8;margin-bottom:5px;font-weight:700}
+  .inp{width:100%;padding:9px 12px;border-radius:9px;border:1px solid #334155;background:#0b1120;color:#fff;font-size:14px;outline:none}
+  .inp:focus{border-color:#38bdf8}
+  .grp{display:flex;gap:6px}
+  .obtn{flex:1;padding:8px;border-radius:9px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-size:13px;font-weight:700;cursor:pointer}
+  .obtn.active{background:#0284c7;border-color:#38bdf8;color:#fff}
+  .obtn.active.red{background:#be123c;border-color:#fb7185}
+  .sbtn{width:100%;padding:12px;border-radius:11px;border:none;background:linear-gradient(90deg,#0284c7,#2563eb);color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;margin-top:6px}
+  .sbtn.alt{background:linear-gradient(90deg,#7c3aed,#db2777)}
+  .sbtn.grn{background:linear-gradient(90deg,#059669,#10b981)}
+  .jbox{display:flex;gap:8px;margin-top:6px}
+  .cbadge{display:flex;align-items:center;justify-content:space-between;background:#0b1120;border:1px dashed #38bdf8;border-radius:11px;padding:10px 14px;margin-bottom:12px}
+  .cval{font-size:24px;font-weight:900;letter-spacing:4px;color:#38bdf8}
+  .plist{background:#0b1120;border:1px solid #1e293b;border-radius:10px;padding:9px 11px;max-height:145px;overflow-y:auto;margin-bottom:10px;font-size:13px}
+  .pitem{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1e293b}
+  .pitem:last-child{border:none}
+  .err{color:#34d399;font-size:12.5px;margin-top:8px;min-height:18px;text-align:center}
+  .err.bad{color:#fb7185}
+
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:20}
+  .panel{pointer-events:auto;background:rgba(15,23,42,.86);border:1px solid rgba(148,163,184,.25);border-radius:12px}
+  #tl{position:fixed;top:12px;left:12px;padding:10px 13px;width:248px}
+  .mhead{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;margin-bottom:5px}
+  .barbg{width:100%;height:11px;background:#1e293b;border-radius:99px;overflow:hidden}
+  .barfill{height:100%;width:0%;background:linear-gradient(90deg,#10b981,#34d399);transition:width .25s}
+  .ainfo{margin-top:6px;font-size:12px;color:#cbd5e1;display:flex;justify-content:space-between}
+  #tc{position:fixed;top:12px;left:50%;transform:translateX(-50%);padding:7px 18px;display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700}
+  .pill{padding:3px 11px;border-radius:99px;font-size:12.5px;font-weight:800}
+  .pcit{background:rgba(14,165,233,.22);color:#38bdf8;border:1px solid #0284c7}
+  .pmaf{background:rgba(244,63,94,.22);color:#fb7185;border:1px solid #e11d48}
+  #tr{position:fixed;top:12px;right:12px;padding:8px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+  #mm{border-radius:8px;background:#090e1a;border:1px solid #334155;cursor:crosshair}
+  .mctrl{display:flex;justify-content:space-between;width:100%;align-items:center;font-size:11px;color:#94a3b8}
+  .ibtn{padding:4px 9px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;font-size:11.5px;cursor:pointer}
+  #logs{position:fixed;bottom:14px;left:12px;width:315px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+  .litem{background:rgba(15,23,42,.86);border-left:3px solid #38bdf8;padding:5px 9px;border-radius:6px;font-size:12px}
+  .litem.danger{border-left-color:#f43f5e;color:#fecdd3}
+  .litem.warn{border-left-color:#f59e0b;color:#fef3c7}
+  .litem.good{border-left-color:#10b981;color:#d1fae5}
+  #acts{position:fixed;bottom:16px;right:16px;display:flex;gap:10px;pointer-events:auto}
+  .abtn{position:relative;width:82px;height:82px;border-radius:16px;border:2px solid #475569;background:rgba(15,23,42,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+  .abtn:disabled{opacity:.35;cursor:not-allowed}
+  .abtn .k{position:absolute;top:5px;left:7px;font-size:10px;background:#1e293b;padding:1px 5px;border-radius:4px;color:#94a3b8}
+  .abtn .e{font-size:23px} .abtn .l{font-size:11.5px;font-weight:700}
+  .abtn.kill{border-color:#e11d48;background:rgba(136,19,55,.88)}
+  .abtn.door{border-color:#f59e0b;background:rgba(120,53,15,.88)}
+  .abtn.task{border-color:#10b981;background:rgba(6,78,59,.9)}
+  .cd{position:absolute;inset:0;background:rgba(0,0,0,.72);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+  #banner{position:fixed;top:62px;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:11px;font-size:14.5px;font-weight:800;z-index:35;pointer-events:none;text-align:center;color:#fff;border:1px solid rgba(255,255,255,.3)}
+  #hint{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.75);padding:5px 13px;border-radius:99px;font-size:11.5px;color:#94a3b8;pointer-events:none;white-space:nowrap}
+  #tmodal{position:fixed;inset:0;background:rgba(5,8,17,.75);display:flex;align-items:center;justify-content:center;z-index:45}
+  .tcard{background:#111827;border:2px solid #38bdf8;border-radius:15px;padding:18px 20px;width:355px;max-width:92vw}
+  .thead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .tbody{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+  .ngrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+  .nbtn{padding:14px;border-radius:9px;background:#1e293b;border:2px solid #475569;color:#fff;font-size:18px;font-weight:800;cursor:pointer}
+  .nbtn.ok{background:#065f46;border-color:#10b981}
+  .wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;width:100%}
+  .wbtn{padding:11px;border-radius:9px;font-weight:800;color:#fff;text-align:center;cursor:pointer;border:2px solid #334155}
+  .wbtn.sel{outline:3px solid #fff} .wbtn.ok{opacity:.28;cursor:default}
+  .dbox{position:relative;width:100%;height:148px;background:#0b1120;border:1px solid #334155;border-radius:9px;overflow:hidden}
+  .dspot{position:absolute;width:32px;height:32px;border-radius:50%;background:#d97706;border:2px solid #fde68a;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .dlwrap{width:100%;height:22px;background:#0b1120;border:1px solid #334155;border-radius:99px;overflow:hidden}
+  .dlbar{height:100%;width:0%;background:#38bdf8}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="menu-screen" class="ov">
+  <div class="card">
+    <div class="title">SHADOW STATION</div>
+    <div class="sub">방 코드 멀티 & AI 실시간 마피아 게임</div>
+    <div class="rules">
+      • <b>이동</b>: WASD / 방향키 (넓은 시야) &nbsp;|&nbsp; <b>실시간 의심</b>: 플레이어 <b>클릭</b> (과반수 의심 시 처형)<br>
+      • <b>시민</b>: <b>[E / Space]</b>로 미션 완수 또는 마피아 전원 처형 시 승리<br>
+      • <b class="r">마피아</b>: <b>[Q]</b>로 처치, <b>[F]</b> 또는 <b>미니맵 방 클릭</b>으로 문 닫기
+    </div>
+    <div class="row">
+      <span class="lbl">닉네임</span>
+      <input id="inp-name" class="inp" maxlength="8" value="플레이어" />
+    </div>
+    <button id="btn-solo" class="sbtn" type="button">🤖 혼자 하기 (AI와 대결)</button>
+    <button id="btn-host" class="sbtn alt" type="button">🌐 방 만들기 (초대 코드 생성)</button>
+    <div class="jbox">
+      <input id="inp-code" class="inp" maxlength="5" placeholder="방 코드 5자리" style="text-transform:uppercase;flex:1.2" />
+      <button id="btn-join" class="sbtn grn" type="button" style="margin-top:0;flex:1">코드로 참가</button>
+    </div>
+    <div id="menu-err" class="err bad">로딩 중...</div>
+  </div>
+</div>
+
+<div id="lobby-screen" class="ov hidden">
+  <div class="card">
+    <div class="title" id="lob-title">대기실</div>
+    <div id="code-area" class="cbadge hidden">
+      <div>
+        <div style="font-size:11px;color:#94a3b8">친구에게 알려줄 방 코드</div>
+        <div id="lob-code" class="cval">-----</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button id="btn-cpcode" class="ibtn" type="button">코드 복사</button>
+        <button id="btn-cplink" class="ibtn" type="button">링크 복사</button>
+      </div>
+    </div>
+    <div id="host-opts">
+      <div class="row">
+        <span class="lbl">총 인원 (빈자리는 AI가 자동 참여)</span>
+        <div class="grp" id="g-tot">
+          <button class="obtn" type="button" data-v="6">6명</button>
+          <button class="obtn active" type="button" data-v="7">7명</button>
+          <button class="obtn" type="button" data-v="8">8명</button>
+          <button class="obtn" type="button" data-v="9">9명</button>
+        </div>
+      </di

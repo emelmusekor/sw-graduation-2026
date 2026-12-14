@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>흑백 바둑돌 밸런스 매트릭스 분석</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .matrix-workspace {
+            display: inline-flex;
+            flex-direction: column;
+            background: #ffffff;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 0px;
+            background-color: #cbd5e1;
+            border: 1px solid #94a3b8;
+        }
+
+        .cell {
+            width: 36px;
+            height: 36px;
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: background-color 0.05s ease;
+        }
+
+        .cell:hover {
+            background-color: #f8fafc;
+        }
+
+        .cell.marked::after {
+            content: '×';
+            color: #94a3b8;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        /* 바둑돌(Stone) - 모던 모노크롬 스타일 */
+        .stone {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.75rem;
+            z-index: 10;
+        }
+
+        .stone.black {
+            background-color: #0f172a;
+            color: #f8fafc;
+            border: 1px solid #020617;
+        }
+
+        .stone.white {
+            background-color: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .hint-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #475569;
+            background-color: #f1f5f9;
+            border: 1px solid #cbd5e1;
+        }
+
+        .mode-btn {
+            transition: all 0.15s;
+            cursor: pointer;
+        }
+        .mode-btn.active-mode {
+            background-color: #0f172a;
+            color: #ffffff;
+            border-color: #0f172a;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-6">
+
+    <div class="max-w-4xl w-full flex flex-col items-center gap-6">
+        
+        <div class="text-center">
+            <h1 class="text-xl font-semibold text-slate-800 mb-1 tracking-tight">이진 노드 밸런스 매트릭스 검증 시스템</h1>
+            <p class="text-slate-500 text-sm">확장된 10x10 데이터 그리드. 노드 분포 임계치(1:1) 및 연속성 제한(최대 2개)을 분석합니다. (파란 테두리는 고정 노드)</p>
+        </div>
+
+        <div class="w-full bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex flex-wrap gap-2">
+                <button id="btn-black" class="mode-btn active-mode px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg shadow-sm hover:bg-slate-50">
+                    [●] 흑돌
+                </button>
+                <button id="btn-white" class="mode-btn px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg shadow-sm hover:bg-slate-50">
+                    [○] 백돌
+                </button>
+                <button id="btn-mark" class="mode-btn px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg shadow-sm hover:bg-slate-50">
+                    [×] X 표시
+                </button>
+                <button id="btn-empty" class="mode-btn px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg shadow-sm hover:bg-slate-50">
+                    지우개
+                </button>
+            </div>
+            <div class="flex gap-2">
+                <button id="btn-validate" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-all">
+                    매트릭스 무결성 검증
+                </button>
+                <button id="btn-reset" class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg border border-slate-300 transition-all">
+                    초기화
+                </button>
+            </div>
+        </div>
+
+        <div class="overflow-auto max-w-full pb-4">
+            <div class="matrix-workspace" id="game-board" oncontextmenu="return false;">
+                <div class="matrix-grid" id="main-board-grid">
+                    <!-- 동적 생성 매트릭스 그리드 -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="victory-modal" class="fixed inset-0 bg-slate-900/40 hidden items-center justify-center backdrop-blur-sm z-50 transition-opacity">
+        <div class="bg-white p-8 rounded-2xl shadow-xl flex flex-col items-center max-w-sm w-full mx-4 border border-slate-200 text-center" id="victory-content">
+            <h2 class="text-xl font-semibold text-slate-800 mb-2">분석 완료 (무결성 검증 통과)</h2>
+            <p class="text-slate-500 mb-6 text-sm">지정된 흑백 분배 제약 조건 및 연속 제한 조건이 정확하게 충족되었습니다.</p>
+            <button id="btn-close-modal" class="w-full py-2.5 bg-slate-900 text-white text-xs font-semibold rounded-xl hover:bg-slate-800 transition-all shadow-sm">
+                확인
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const gridContainer = document.getElementById('main-board-grid');
+        const victoryModal = document.getElementById('victory-modal');
+        const btnCloseModal = document.getElementById('btn-close-modal');
+        const btnReset = document.getElementById('btn-reset');
+        const btnBlack = document.getElementById('btn-black');
+        const btnWhite = document.getElementById('btn-white');
+        const btnMark = document.getElementById('btn-mark');
+        const btnEmpty = document.getElementById('btn-empty');
+        const btnValidate = document.getElementById('btn-validate');
+
+        const size = 10; // 10x10 확장 매트릭스
+        let currentStone = 1; // 1: 흑돌, 2: 백돌, 3: X표시, 0: 지우개
+        let isGameOver = false;
+
+        // 10x10 정답 매트릭스 (1: 흑돌, 2: 백돌)
+        const solution = [
+            [1, 1, 2, 1, 2, 2, 1, 2, 1, 2],
+            [2, 1, 1, 2, 1, 2, 1, 2, 2, 1],
+            [1, 2, 2, 1, 2, 1, 2, 1, 1, 2],
+            [2, 1, 2, 2, 1, 1, 2, 1, 2, 1],
+            [1, 2, 1, 1, 2, 2, 1, 2, 1, 2],
+            [2, 1, 2, 1, 1, 2, 2, 1, 2, 1],
+            [1, 2, 1, 2, 2, 1, 1, 2, 1, 2],
+            [2, 1, 2, 1, 2, 1, 2, 1, 2, 1],
+            [1, 2, 1, 2, 1, 2, 1, 2, 1, 2],
+            [2, 2, 1, 2, 1, 1, 2, 1, 2, 1]
+        ];
+
+        // 초기 고정 힌트 (수정 불가)
+        const initialClues = [
+            [1, 0, 0, 1, 0, 0, 0, 2, 0, 0],
+            [0, 1, 0, 0, 0, 2, 0, 0, 0, 1],
+            [0, 0, 2, 0, 2, 0, 0, 1, 0, 0],
+            [0, 0, 0, 2, 0, 0, 2, 0, 0, 0],
+            [1, 0, 0, 0, 2, 0, 0, 0, 1, 0],
+            [0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+            [0, 0, 1, 0, 0, 1, 1, 0, 0, 0],
+            [2, 0, 0, 0, 2, 0, 0, 1, 0, 0],
+            [0, 2, 0, 2, 0, 0, 0, 0, 1, 0],
+            [0, 0, 1, 0, 0, 1, 0, 0, 0, 1]
+        ];
+
+        let playerState = Array(size).fill().map((_, r) => [...initialClues[r]]);
+
+        let rowHints = [];
+        let colHints = [];
+
+        function calculateHints() {
+            rowHints = [];
+            colHints = [];
+
+            for (let r = 0; r < size; r++) {
+                let b = 0, w = 0;
+                for (let c = 0; c < size; c++) {
+                    if (solution[r][c] === 1) b++;
+                    if (solution[r][c] === 2) w++;
+                }
+                rowHints.push({b, w});
+            }
+
+            for (let c = 0; c < size; c++) {
+                let b = 0, w = 0;
+                for (let r = 0; r < size; r++) {
+                    if (solution[r][c] === 1) b++;
+                    if (solution[r][c] === 2) w++;
+                }
+                colHints.push({b, w});
+            }
+        }
+
+        function initGame() {
+            playerState = Array(size).fill().map((_, r) => [...initialClues[r]]);
+            isGameOver = false;
+            victoryModal.classList.add('hidden');
+            victoryModal.classList.remove('flex');
+            calculateHints();
+            renderBoard();
+        }
+
+        function setStone(stoneType) {
+            currentStone = stoneType;
+            btnBlack.classList.remove('active-mode');
+            btnWhite.classList.remove('active-mode');
+            btnMark.classList.remove('active-mode');
+            btnEmpty.classList.remove('active-mode');
+
+            if (stoneType === 1) btnBlack.classList.add('active-mode');
+            else if (stoneType === 2) btnWhite.classList.add('active-mode');
+            else if (stoneType === 3) btnMark.classList.add('active-mode');
+            else if (stoneType === 0) btnEmpty.classList.add('active-mode');
+        }
+
+        btnBlack.onclick = () => setStone(1);
+        btnWhite.onclick = () => setStone(2);
+        btnMark.onclick = () => setStone(3);
+        btnEmpty.onclick = () => setStone(0);
+
+        function renderBoard() {
+            gridContainer.innerHTML = '';
+            gridContainer.style.gridTemplateColumns = `repeat(${size + 1}, 1fr)`;
+
+            for (let r = -1; r < size; r++) {
+                for (let c = -1; c < size; c++) {
+                    const cell = document.createElement('div');
+
+                    if (r === -1 && c === -1) {
+                        cell.className = 'hint-cell';
+                        cell.innerText = 'Σ';
+                        gridContainer.appendChild(cell);
+                    } else if (r === -1) {
+                        cell.className = 'hint-cell';
+                        const h = colHints[c];
+                        cell.innerHTML = `<span class="text-slate-900 font-bold">●${h.b}</span><span class="text-slate-400 font-bold ml-1">○${h.w}</span>`;
+                        gridContainer.appendChild(cell);
+                    } else if (c === -1) {
+                        cell.className = 'hint-cell';
+                        const h = rowHints[r];
+                        cell.innerHTML = `<span class="text-slate-900 font-bold">●${h.b}</span><span class="text-slate-400 font-bold ml-1">○${h.w}</span>`;
+                        gridContainer.appendChild(cell);
+                    } else {
+                        cell.className = 'cell';
+                        const state = playerState[r][c];
+                        if (state === 1 || state === 2) {
+                            const stone = document.createElement('div');
+                            stone.className = `stone ${state === 1 ? 'black' : 'white'}`;
+                            stone.innerText = state === 1 ? '●' : '○';
+                            
+                            if (initialClues[r][c] !== 0) {
+                                stone.style.boxShadow = '0 0 0 2px #3b82f6';
+                                cell.style.cursor = 'not-allowed';
+                            }
+
+                            cell.appendChild(stone);
+                        } else if (state === 3) {
+                            cell.classList.add('marked');
+                        }
+
+                        cell.onclick = () => handleCellClick(r, c);
+                        cell.oncontextmenu = (e) => {
+                            e.preventDefault();
+                            handleCellClick(r, c, true);
+                        };
+                        gridContainer.appendChild(cell);
+                    }
+                }
+            }
+        }
+
+        function handleCellClick(r, c, isRightClick = false) {
+            if (isGameOver) return;
+            if (initialClues[r][c] !== 0) return;
+
+            let current = playerState[r][c];
+            let intended = isRightClick ? 3 : currentStone;
+
+            if (intended === 0) {
+                playerState[r][c] = 0;
+            } else if (current === intended) {
+                playerState[r][c] = 0;
+            } else {
+                playerState[r][c] = intended;
+            }
+
+            renderBoard();
+        }
+
+        function validateMatrix() {
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    let userVal = playerState[r][c];
+                    let correctVal = solution[r][c];
+                    if (userVal !== correctVal) {
+                        alertBox("매트릭스 무결성 검증 실패: 불일치 노드가 존재합니다.");
+                        return;
+                    }
+                }
+            }
+
+            isGameOver = true;
+            victoryModal.classList.remove('hidden');
+            victoryModal.classList.add('flex');
+        }
+
+        function alertBox(msg) {
+            // 브라우저 기본 alert 대신 커스텀 모달 메시지 대용
+            const modalTitle = victoryModal.querySelector('h2');
+            const modalDesc = victoryModal.querySelector('p');
+            modalTitle.innerText = "검증 결과";
+            modalDesc.innerText = msg;
+            victoryModal.classList.remove('hidden');
+            victoryModal.classList.add('flex');
+        }
+
+        btnValidate.onclick = validateMatrix;
+        btnReset.onclick = initGame;
+        btnCloseModal.onclick = () => {
+            victoryModal.classList.add('hidden');
+            victoryModal.classList.remove('flex');
+            // 모달 텍스트 원복
+            victoryModal.querySelector('h2').innerText = "분석 완료 (무결성 검증 통과)";
+            victoryModal.querySelector('p').innerText = "지정된 흑백 분배 제약 조건 및 연속 제한 조건이 정확하게 충족되었습니다.";
+        };
+
+        initGame();
+    </script>
+</body>
+</html>

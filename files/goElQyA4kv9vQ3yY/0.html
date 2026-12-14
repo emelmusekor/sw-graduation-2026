@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>콜라츠 스네이크 (Collatz Snake)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; user-select: none; background: #090d16; }
+        canvas { background: #0f172a; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7); }
+    </style>
+</head>
+<body class="text-slate-100 h-screen w-screen flex flex-col justify-between items-center p-4">
+
+    <!-- Top Header & HUD -->
+    <header class="w-full max-w-4xl flex justify-between items-center bg-slate-900/90 border border-slate-700/80 px-6 py-3.5 rounded-2xl backdrop-blur-md shadow-2xl z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 flex items-center justify-center shadow-lg">
+                <i class="fa-solid fa-worm text-white text-lg"></i>
+            </div>
+            <div>
+                <span class="text-[10px] text-slate-400 block font-bold tracking-wider">콜라츠 결과값 스네이크</span>
+                <span class="text-lg font-black text-white">우박수 먹기</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-6">
+            <div class="text-center">
+                <span class="text-[10px] text-slate-400 block font-bold">현재 목표 n</span>
+                <span id="hudTarget" class="text-xl font-black text-emerald-400">27</span>
+            </div>
+            <div class="h-8 w-px bg-slate-700"></div>
+            <div class="text-center">
+                <span class="text-[10px] text-slate-400 block font-bold">먹은 횟수 (b)</span>
+                <span id="hudScore" class="text-xl font-black text-indigo-400">0</span>
+            </div>
+            <div class="h-8 w-px bg-slate-700"></div>
+            <div class="text-center">
+                <span class="text-[10px] text-slate-400 block font-bold">최고 피크 (Max)</span>
+                <span id="hudPeak" class="text-xl font-black text-rose-400">27</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Canvas Area (Expanded size: 800x800 internal canvas, fitting nicely) -->
+    <div class="relative flex-1 flex items-center justify-center w-full py-2">
+        <canvas id="gameCanvas" width="800" height="800" class="rounded-3xl border border-slate-700/80 w-auto h-[82vh] max-w-full"></canvas>
+
+        <!-- Overlay Screen (Start / Game Over) -->
+        <div id="screenOverlay" class="absolute inset-0 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-6 z-30 rounded-3xl max-w-[800px] max-h-[800px] m-auto">
+            <div class="max-w-md w-full bg-slate-900 border border-emerald-500/30 rounded-3xl p-8 shadow-2xl text-center space-y-6">
+                <div class="w-20 h-20 bg-gradient-to-tr from-emerald-500 via-teal-500 to-indigo-500 rounded-3xl mx-auto flex items-center justify-center shadow-2xl shadow-emerald-500/40 animate-pulse">
+                    <i class="fa-solid fa-gamepad text-white text-3xl"></i>
+                </div>
+                <div>
+                    <h1 id="overlayTitle" class="text-2xl font-black text-white mb-2 tracking-tight">콜라츠 결과값 스네이크</h1>
+                    <p id="overlayDesc" class="text-xs text-slate-300 leading-relaxed">
+                        뱀을 조종하여 올바른 <span class="text-emerald-400 font-bold">콜라츠 다음 수</span> 결과값을 먹으세요!<br>
+                        짝수는 <code class="text-sky-400">n // 2</code>, 홀수는 <code class="text-purple-400">3n + 1</code>로 변화합니다.<br>
+                        <span class="text-indigo-400 font-semibold">방향키 또는 WASD</span> 조작
+                    </p>
+                </div>
+                <button onclick="startGame()" class="w-full py-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold rounded-2xl shadow-xl shadow-emerald-600/40 transition transform active:scale-95 cursor-pointer text-base">
+                    게임 시작 (Start Game)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Controls Hint -->
+    <footer class="text-xs text-slate-500 text-center pb-2">
+        조작: <span class="text-slate-300 font-semibold">방향키 / WASD</span> | 올바른 콜라츠 결과값을 먹으면 몸이 길어지고 점수가 올라갑니다!
+    </footer>
+
+    <!-- Game Logic Script -->
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const gridSize = 25; // 32x32 grid on 800x800 canvas
+        const tileCount = canvas.width / gridSize;
+
+        let gameState = 'START'; // START, PLAYING, GAMEOVER
+        let snake = [];
+        let dx = 1;
+        let dy = 0;
+        let nextDx = 1;
+        let nextDy = 0;
+
+        let currentN = 27;
+        let steps = 0;
+        let maxPeak = 27;
+        let sequenceHistory = [27];
+
+        let targetFood = { x: 0, y: 0, value: 0 };
+        let decoyFoods = []; // Incorrect Collatz or random numbers to avoid
+
+        let gameInterval = null;
+
+        function startGame() {
+            gameState = 'PLAYING';
+            document.getElementById('screenOverlay').classList.add('hidden');
+            
+            // Reset Snake in center of larger canvas
+            snake = [
+                { x: 16, y: 16 },
+                { x: 15, y: 16 },
+                { x: 14, y: 16 }
+            ];
+            dx = 1; dy = 0;
+            nextDx = 1; nextDy = 0;
+
+            currentN = 27;
+            steps = 0;
+            maxPeak = 27;
+            sequenceHistory = [27];
+
+            spawnFoods();
+            if (gameInterval) clearInterval(gameInterval);
+            gameInterval = setInterval(gameLoop, 110); // Speed of snake
+        }
+
+        // Get correct next Collatz number based on python logic
+        function getNextCollatz(n) {
+            if (n % 2 === 0) return Math.floor(n / 2);
+            return n * 3 + 1;
+        }
+
+        function spawnFoods() {
+            let correctVal = getNextCollatz(currentN);
+            targetFood = {
+                x: Math.floor(Math.random() * tileCount),
+                y: Math.floor(Math.random() * tileCount),
+                value: correctVal
+            };
+
+            // Ensure food doesn't spawn on snake
+            while (snake.some(part => part.x === targetFood.x && part.y === targetFood.y)) {
+                targetFood.x = Math.floor(Math.random() * tileCount);
+                targetFood.y = Math.floor(Math.random() * tileCount);
+            }
+
+            // Spawn 3 decoy incorrect foods for a larger grid
+            decoyFoods = [];
+            for (let i = 0; i < 3; i++) {
+                let decoyVal;
+                do {
+                    decoyVal = Math.floor(Math.random() * 120) + 1;
+                } while (decoyVal === correctVal || decoyVal === currentN);
+
+                let df = {
+                    x: Math.floor(Math.random() * tileCount),
+                    y: Math.floor(Math.random() * tileCount),
+                    value: decoyVal
+                };
+                decoyFoods.push(df);
+            }
+        }
+
+        window.addEventListener('keydown', e => {
+            const key = e.key.toLowerCase();
+            if ((key === 'arrowup' || key === 'w') && dy === 0) {
+                nextDx = 0; nextDy = -1;
+            }
+            if ((key === 'arrowdown' || key === 's') && dy === 0) {
+                nextDx = 0; nextDy = 1;
+            }
+            if ((key === 'arrowleft' || key === 'a') && dx === 0) {
+                nextDx = -1; nextDy = 0;
+            }
+            if ((key === 'arrowright' || key === 'd') && dx === 0) {
+                nextDx = 1; nextDy = 0;
+            }
+        });
+
+        function gameLoop() {
+            dx = nextDx;
+            dy = nextDy;
+
+            // Move head
+            let head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+            // Wall collision (Game Over)
+            if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+                gameOver("벽에 충돌했습니다!");
+                return;
+            }
+
+            // Self collision
+            if (snake.some(part => part.x === head.x && part.y === head.y)) {
+                snake.unshift(head);
+                gameOver("자신의 몸에 부딪혔습니다!");
+                return;
+            }
+
+            snake.unshift(head);
+
+            // Check if ate correct target food
+            if (head.x === targetFood.x && head.y === targetFood.y) {
+                steps++;
+                currentN = targetFood.value;
+                if (currentN > maxPeak) maxPeak = currentN;
+                sequenceHistory.push(currentN);
+
+                if (currentN === 1) {
+                    gameOver("🎉 축하합니다! 1에 도달하여 성공했습니다!");
+                    return;
+                }
+                spawnFoods();
+            } else {
+                // Check if ate wrong decoy food
+                let eatenDecoyIndex = decoyFoods.findIndex(df => df.x === head.x && df.y === head.y);
+                if (eatenDecoyIndex !== -1) {
+                    gameOver(`틀린 결과값(${decoyFoods[eatenDecoyIndex].value})을 먹었습니다! 올바른 규칙은 ${getNextCollatz(currentN)}입니다.`);
+                    return;
+                } else {
+                    snake.pop();
+                }
+            }
+
+            updateHUD();
+            render();
+        }
+
+        function updateHUD() {
+            document.getElementById('hudTarget').innerText = getNextCollatz(currentN);
+            document.getElementById('hudScore').innerText = steps;
+            document.getElementById('hudPeak').innerText = maxPeak;
+        }
+
+        function render() {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw subtle grid lines
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i <= tileCount; i++) {
+                ctx.beginPath(); ctx.moveTo(i * gridSize, 0); ctx.lineTo(i * gridSize, canvas.height); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, i * gridSize); ctx.lineTo(canvas.width, i * gridSize); ctx.stroke();
+            }
+
+            // Draw Correct Target Food (Larger, brighter background & high contrast bold numbers)
+            ctx.fillStyle = '#10b981';
+            ctx.shadowColor = '#10b981';
+            ctx.shadowBlur = 18;
+            ctx.beginPath();
+            ctx.roundRect(targetFood.x * gridSize + 1, targetFood.y * gridSize + 1, gridSize - 2, gridSize - 2, 10);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // Crisp, bold large font for target food value
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 15px Inter';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(targetFood.value, (targetFood.x + 0.5) * gridSize, (targetFood.y + 0.5) * gridSize);
+
+            // Draw Decoy Wrong Foods
+            for (let df of decoyFoods) {
+                ctx.fillStyle = '#ef4444';
+                ctx.shadowColor = '#ef4444';
+                ctx.shadowBlur = 14;
+                ctx.beginPath();
+                ctx.roundRect(df.x * gridSize + 1, df.y * gridSize + 1, gridSize - 2, gridSize - 2, 10);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 15px Inter';
+                ctx.fillText(df.value, (df.x + 0.5) * gridSize, (df.y + 0.5) * gridSize);
+            }
+
+            // Draw Snake
+            snake.forEach((part, idx) => {
+                ctx.fillStyle = idx === 0 ? '#6366f1' : '#818cf8';
+                ctx.beginPath();
+                ctx.roundRect(part.x * gridSize + 1, part.y * gridSize + 1, gridSize - 2, gridSize - 2, 6);
+                ctx.fill();
+            });
+        }
+
+        function gameOver(reason) {
+            gameState = 'GAMEOVER';
+            clearInterval(gameInterval);
+
+            document.getElementById('overlayTitle').innerText = "게임 종료 (Game Over)";
+            document.getElementById('overlayDesc').innerHTML = `
+                <span class="text-rose-400 font-bold">${reason}</span><br><br>
+                최종 연산 횟수(b): <span class="text-indigo-400 font-bold">${steps}</span><br>
+                도달한 최고 수(max): <span class="text-amber-400 font-bold">${maxPeak}</span><br>
+                마지막 숫자 n: <span class="text-emerald-400 font-bold">${currentN}</span>
+            `;
+            document.getElementById('screenOverlay').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

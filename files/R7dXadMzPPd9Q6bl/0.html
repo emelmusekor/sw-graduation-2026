@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>랜덤 한글 2글자 생성기</title>
+  <style>
+    body{
+      margin:0;
+      font-family: Arial, "Noto Sans KR", sans-serif;
+      background:#f5f7fb;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+    }
+    .card{
+      width:min(520px, 90vw);
+      background:white;
+      border-radius:20px;
+      padding:32px;
+      box-shadow:0 10px 30px rgba(0,0,0,.10);
+      text-align:center;
+    }
+    h1{
+      margin:0 0 12px;
+      font-size:28px;
+    }
+    .desc{
+      color:#555;
+      line-height:1.6;
+      margin-bottom:26px;
+    }
+    #result{
+      font-size:64px;
+      font-weight:700;
+      letter-spacing:4px;
+      margin:24px 0;
+      min-height:78px;
+    }
+    button{
+      border:0;
+      border-radius:14px;
+      padding:14px 24px;
+      font-size:18px;
+      font-weight:700;
+      cursor:pointer;
+      background:#111827;
+      color:white;
+    }
+    button:hover{
+      opacity:.9;
+    }
+    .small{
+      margin-top:22px;
+      font-size:13px;
+      color:#777;
+      line-height:1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>랜덤 한글 2글자 생성기</h1>
+    <div class="desc">
+      버튼을 누를 때마다 랜덤 한글 2글자를 만듭니다.<br>
+      각 자리에서 <b>가</b>와 <b>자</b>가 나올 확률은 각각 1 / 10<sup>40</sup> 입니다.
+    </div>
+
+    <div id="result">?</div>
+    <button id="generateBtn">랜덤 생성</button>
+
+    <div class="small">
+      가 또는 자가 아닌 경우에는 가~힣 사이의 다른 한글 글자가 무작위로 선택됩니다.
+    </div>
+  </div>
+
+  <script>
+    const LIMIT = 10n ** 40n;
+
+    // 0 이상 maxExclusive 미만의 BigInt 난수
+    function randomBigInt(maxExclusive) {
+      const bits = maxExclusive.toString(2).length;
+      const bytes = Math.ceil(bits / 8);
+
+      while (true) {
+        const arr = new Uint8Array(bytes);
+        crypto.getRandomValues(arr);
+
+        let n = 0n;
+        for (const b of arr) {
+          n = (n << 8n) + BigInt(b);
+        }
+
+        if (n < maxExclusive) return n;
+      }
+    }
+
+    function randomHangulCodePoint() {
+      const start = 0xAC00;
+      const end = 0xD7A3;
+      const count = end - start + 1;
+
+      while (true) {
+        const bytes = new Uint32Array(1);
+        crypto.getRandomValues(bytes);
+        const code = start + (bytes[0] % count);
+        const ch = String.fromCharCode(code);
+
+        if (ch !== "가" && ch !== "자") {
+          return ch;
+        }
+      }
+    }
+
+    function makeChar() {
+      const n = randomBigInt(LIMIT);
+
+      if (n === 0n) return "가";
+      if (n === 1n) return "자";
+
+      return randomHangulCodePoint();
+    }
+
+    function generate() {
+      const result = makeChar() + makeChar();
+      document.getElementById("result").textContent = result;
+    }
+
+    document.getElementById("generateBtn").addEventListener("click", generate);
+
+    generate();
+  </script>
+</body>
+</html>

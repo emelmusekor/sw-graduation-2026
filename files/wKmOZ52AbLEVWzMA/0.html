@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>유령 타자기</title>
+<style>
+  :root{
+    --ink:#12312F;          /* 깊은 청록 먹 */
+    --ink-2:#0C2422;
+    --bone:#F2EDE3;         /* 활자 흰색 */
+    --bone-dim:#A9B7B2;
+    --live:#8FD6B4;         /* 실재 */
+    --ghost:#E2795A;        /* 유령 */
+    --rule:rgba(242,237,227,.18);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--ink);color:var(--bone);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    display:flex;align-items:center;justify-content:center;padding:20px;
+    background-image:radial-gradient(ellipse at 50% 0%,#1A4340 0%,var(--ink) 45%,var(--ink-2) 100%);
+  }
+  .machine{width:100%;max-width:560px}
+
+  /* 상단 계기판 */
+  .gauge{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    padding-bottom:12px;border-bottom:1px solid var(--rule)}
+  .lives{font-size:20px;letter-spacing:5px;color:var(--ghost)}
+  .lives .spent{color:rgba(242,237,227,.16)}
+  .tally{display:flex;gap:22px;font-size:13px;color:var(--bone-dim)}
+  .tally b{color:var(--bone);font-size:20px;font-weight:600;margin-left:5px;
+    font-variant-numeric:tabular-nums}
+
+  /* 활자 무대 */
+  .stage{position:relative;min-height:290px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;padding:24px 8px}
+  .glyph{
+    font-family:"Nanum Myeongjo","Apple SD Gothic Neo",'Batang',serif;
+    font-size:clamp(120px,34vw,190px);line-height:.95;font-weight:700;
+    text-shadow:0 0 60px rgba(143,214,180,.14);
+  }
+  .glyph.struck{animation:strike .16s ease-out}
+  @keyframes strike{from{transform:translateY(-7px) scale(1.03);opacity:.5}}
+  .codept{margin-top:14px;font-size:12px;letter-spacing:2px;color:var(--bone-dim)}
+
+  /* 판정 후 알림 */
+  .verdict{min-height:74px;display:flex;flex-direction:column;justify-content:center;
+    gap:6px;text-align:center;padding:0 6px}
+  .verdict h2{margin:0;font-size:17px;font-weight:600}
+  .verdict p{margin:0;font-size:14px;color:var(--bone-dim);line-height:1.5}
+  .right{color:var(--live)} .wrong{color:var(--ghost)}
+  .sample{font-family:"Nanum Myeongjo",serif;font-size:18px;color:var(--bone)}
+
+  /* 조작부 */
+  .keys{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+  button{font:inherit;cursor:pointer;border-radius:2px;transition:background .12s,color .12s}
+  .key{padding:17px 10px;font-size:16px;font-weight:600;background:transparent;
+    border:1px solid var(--rule);color:var(--bone)}
+  .key.live:hover,.key.live:focus-visible{background:var(--live);color:var(--ink-2);border-color:var(--live)}
+  .key.ghost:hover,.key.ghost:focus-visible{background:var(--ghost);color:var(--ink-2);border-color:var(--ghost)}
+  .key span{display:block;font-size:11px;font-weight:400;color:var(--bone-dim);margin-top:4px}
+  .key:hover span,.key:focus-visible span{color:inherit;opacity:.7}
+  .skip{grid-column:1/-1;padding:12px;background:none;border:0;color:var(--bone-dim);
+    font-size:13px;text-decoration:underline;text-underline-offset:4px}
+  .skip:hover:not(:disabled),.skip:focus-visible:not(:disabled){color:var(--bone)}
+  .skip:disabled{opacity:.3;cursor:not-allowed;text-decoration:none}
+  :focus-visible{outline:2px solid var(--live);outline-offset:3px}
+
+  /* 시작·종료 화면 */
+  .card{text-align:center;padding:10px 4px}
+  .card h1{font-family:"Nanum Myeongjo",serif;font-size:38px;margin:0 0 6px;letter-spacing:-1px}
+  .card .lede{color:var(--bone-dim);font-size:15px;line-height:1.7;margin:0 auto 26px;max-width:37ch}
+  .rules{list-style:none;padding:0;margin:0 auto 28px;max-width:34ch;text-align:left;
+    font-size:14px;color:var(--bone-dim);line-height:1.9}
+  .rules li::before{content:"·";color:var(--live);margin-right:10px}
+  .go{padding:15px 40px;background:var(--bone);color:var(--ink-2);border:0;font-size:15px;font-weight:700}
+  .go:hover,.go:focus-visible{background:var(--live)}
+  .final{font-family:"Nanum Myeongjo",serif;font-size:76px;line-height:1;margin:18px 0 4px}
+  .missed{margin:22px auto 26px;max-width:40ch;font-size:14px;color:var(--bone-dim);line-height:2}
+  .missed b{font-family:"Nanum Myeongjo",serif;font-size:19px;color:var(--bone);font-weight:700}
+  .hidden{display:none}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main class="machine">
+
+  <!-- 시작 -->
+  <section id="intro" class="card">
+    <h1>유령 타자기</h1>
+    <p class="lede">유니코드 U+B000부터 U+BFFF까지, 뀀에서 뿢까지 4096개의 한글 음절.
+      이 중 상당수는 조합만 가능할 뿐 어떤 낱말에도 쓰이지 않습니다.
+      타자기가 한 글자씩 찍어냅니다. 살아 있는 글자인지, 유령인지 가려내세요.</p>
+    <ul class="rules">
+      <li>목숨 다섯. 다섯 번 틀리면 끝납니다</li>
+      <li>건너뛰기 두 번. 목숨은 줄지 않습니다</li>
+      <li>연속으로 맞힐수록 점수가 커집니다</li>
+      <li>키보드: ← 실재 / → 유령 / S 건너뛰기</li>
+    </ul>
+    <button class="go" id="start">타자기 켜기</button>
+  </section>
+
+  <!-- 진행 -->
+  <section id="play" class="hidden">
+    <div class="gauge">
+      <div class="lives" id="lives"></div>
+      <div class="tally">
+        <div>점수<b id="score">0</b></div>
+        <div>연속<b id="streak">0</b></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="glyph" id="glyph">뀀</div>
+      <div class="codept" id="codept">U+B000</div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+    <div class="keys">
+      <button class="key live" id="btnLive">실재한다<span>낱말에 쓰이는 글자</span></button>
+      <button class="key ghost" id="btnGhost">유령이다<span>어디에도 없는 글자</span></button>
+      <button class="skip" id="btnSkip">건너뛰기 2회 남음</button>
+    </div>
+  </section>
+
+  <!-- 종료 -->
+  <section id="over" class="card hidden">
+    <h1 id="overTitle">타자기가 멈췄습니다</h1>
+    <div class="final" id="finalScore">0</div>
+    <p class="lede" id="overLine">글자를 잡아냈습니다.</p>
+    <div class="missed" id="missed"></div>
+    <button class="go" id="again">다시 켜기</button>
+  </section>
+</main>
+
+<script>
+/* ── 실재하는 글자와 예시 낱말 (모두 U+B000–U+BFFF) ───────────────── */
+const REAL_RAW = `끄:끄다 끈:운동화 끈 끊:끊다 끌:끌다 끔:가끔 끝:끝나다 끼:끼어들다 낌:느낌 낄:낄낄
+나:나라 낙:낙엽 난:난리 날:날씨 남:남자 납:납득 낫:낫다 낭:낭비 내:내일 냄:냄새 냉:냉장고
+너:너머 넉:넉넉하다 널:널다 넘:넘다 넣:넣다 네:네모 녀:소녀 년:작년 녕:안녕 노:노래 녹:녹색
+논:논밭 놀:놀다 농:농사 높:높다 놓:놓다 뇌:두뇌 누:누나 눈:눈물 눌:눌러쓰다 눕:눕다 뉘:뉘앙스
+뉴:뉴스 느:느리다 는:달리는 늘:늘어나다 늙:늙다 능:능력 늦:늦다 늪:늪 니:어머니 닉:닉네임 님:선생님
+다:다리 단:단추 달:달빛 담:담장 답:대답 당:당연 대:대화 댁:댁 더:더위 덕:덕분 던:먹던 덜:덜다
+덤:덤벼들다 덥:덥다 덧:덧니 덩:덩어리 데:데우다 도:도시 독:독서 돈:돈 돌:돌멩이 돔:돔구장 동:동네
+돼:돼지 되:되다 된:된장 두:두부 둑:둑길 둘:둘째 둠:어둠 둥:둥지 뒤:뒤쪽 드:드물다 득:이득
+든:먹든 들:들판 듬:다듬다 등:등불 디:디자인 딩:빌딩
+따:따뜻하다 딱:딱딱 딴:딴생각 딸:딸기 땀:땀방울 땅:땅속 때:때때로 땜:땜질 떠:떠나다 떡:떡국
+떤:어떤 떨:떨리다 떻:어떻게 떼:떼다 또:또다시 똑:똑똑 똥:똥 뚜:뚜껑 뚝:뚝배기 뚫:뚫다 뜨:뜨겁다
+뜩:가뜩이나 뜬:뜬구름 뜯:뜯다 뜰:뜰 뜸:뜸들이다 뜻:뜻밖 띄:띄어쓰기 띠:허리띠
+라:라디오 락:연락 란:공란 람:사람 랑:사랑 래:미래 램:프로그램 량:분량 러:러시아 럭:럭비 런:런던
+럼:그럼 렁:출렁 레:레몬 려:고려 력:능력 련:훈련 렬:격렬 령:명령 례:차례 로:로봇 록:기록 론:이론
+롤:롤러 롱:롱패딩 뢰:신뢰 료:재료 루:하루 룩:불룩하다 룰:룰렛 룸:룸메이트 류:종류 륙:대륙 률:비율
+르:모르다 른:다른 를:나를 름:이름 릇:그릇 리:거리 린:어린이 림:그림 립:독립 링:반지
+마:마음 막:마지막 만:만남 많:많다 말:말씀 맑:맑다 맘:맘대로 맛:맛있다 망:희망 맞:맞다 매:매일
+맥:맥주 맨:맨발 맵:맵다 맹:맹수 머:머리 먹:먹다 먼:먼저 멀:멀리 멋:멋있다 멍:멍하다 메:메모
+며:하며 면:라면 명:설명 몇:몇 개 모:모자 목:목소리 몫:제 몫 몸:몸살 못:못하다 몽:몽상 뫼:뫼(산)
+묘:묘사 무:무지개 묵:침묵 문:문장 묻:묻다 물:물결 뭐:뭐지 뭇:뭇사람 뭉:뭉치다 뮤:뮤지컬 므:그러므로
+미:미소 민:국민 믿:믿다 밀:밀가루 밑:밑바닥
+바:바다 박:박수 반:반가움 받:받다 발:발자국 밝:밝다 밟:밟다 밤:밤하늘 밥:밥상 방:방문 밭:밭일
+배:배우 백:백지 밴:밴드 뱀:뱀 뱃:뱃사공 뱅:뱅글뱅글 버:버스 벅:벅차다 번:번호 벌:벌써 범:모범
+법:방법 벗:벗다 베:베개 벤:벤치 벨:초인종 벨 벼:벼농사 벽:벽지 변:변화 별:별빛 병:병원 보:보물
+복:행복 본:본능 볼:볼펜 봄:봄바람 봉:봉투 뵈:뵈다 부:부모 북:북쪽 분:기분 불:불꽃 붉:붉다
+붐:붐비다 붕:붕대 붙:붙이다 뷔:뷔페 뷰:인터뷰 브:브랜드 블:블록 비:비누 빅:빅데이터 빈:빈칸
+빌:빌리다 빔:레이저 빔 빗:빗물 빙:빙산 빚:빚더미 빛:햇빛
+빠:빠르다 빡:빡빡하다 빤:빤히 빨:빨래 빵:빵집 빼:빼다 뺀:하나 뺀 값 뺄:뺄셈 뺨:뺨 뻐:뻐근하다
+뻑:뻑뻑하다 뻔:뻔하다 뻗:뻗다 뻘:뻘쭘하다 뼈:뼈대 뽀:뽀얗다 뽑:뽑다 뽕:뽕나무 뾰:뾰족하다
+뿌:뿌리 뿍:듬뿍 뿐:그뿐 뿔:뿔피리 뿜:뿜다`;
+
+const REAL = {};
+REAL_RAW.split(/\s+(?=[^\s:]+:)|\n/).forEach(t=>{
+  const i = t.indexOf(':'); if(i<1) return;
+  const ch = t.slice(0,i).trim(), w = t.slice(i+1).trim();
+  if(ch.length===1 && w) REAL[ch] = w;
+});
+const REAL_KEYS = Object.keys(REAL);
+
+/* 낯설지만 실재하는 글자 — 후반에 집중 투입 */
+const TRICKY = new Set('뇌 뉘 뉴 늪 녀 년 녕 뫼 몫 뭇 뮤 므 뷔 뷰 뢰 례 롱 룩 룰 뵈 붉 뱃 뻗 뻘 뾰 뿍 뿜 뜯 뜸 띄 덧 둑 둠 듬 딩 땜 떻 릇 렬 량 럭 벅 뱅 뺄 뻑 뽀 낄 끗 눌 뭉 뻐 빤'.split(' '));
+const EASY = REAL_KEYS.filter(c=>!TRICKY.has(c));
+const HARD = REAL_KEYS.filter(c=>TRICKY.has(c));
+
+/* ── 유령 글자: 드문 중성 + 겹받침·거센받침 조합 ─────────────────── */
+const GHOSTS = (()=>{
+  const out=[], INI=[1,2,3,4,5,6,7,8], MED=[3,7,10,11,14,15,16,19],
+        FIN=[3,5,6,9,10,11,12,13,14,15,18,23,24,25,26];
+  for(const i of INI) for(const m of MED) for(const f of FIN){
+    const c = 0xAC00 + i*588 + m*28 + f;
+    if(c>=0xB000 && c<=0xBFFF && !REAL[String.fromCharCode(c)]) out.push(String.fromCharCode(c));
+  }
+  return out;
+})();
+
+/* ── 게임 상태 ───────────────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+let lives, skips, score, streak, best, round, cur, isReal, locked, seen, missedList;
+
+function reset(){
+  lives=5; skips=2; score=0; streak=0; best=0; round=0;
+  seen=new Set(); missedList=[]; locked=false;
+  paint(); next();
+}
+function paint(){
+  $('lives').innerHTML = '♥'.repeat(lives).split('').map(h=>`<span>${h}</span>`).join('')
+                       + '♥'.repeat(5-lives).split('').map(h=>`<span class="spent">${h}</span>`).join('');
+  $('score').textContent = score;
+  $('streak').textContent = streak;
+  $('btnSkip').textContent = skips ? `건너뛰기 ${skips}회 남음` : '건너뛰기를 다 썼습니다';
+  $('btnSkip').disabled = !skips;
+}
+function pick(){
+  const hardChance = Math.min(.78, .12 + round*.055);
+  for(let t=0;t<80;t++){
+    let c;
+    if(Math.random()<.5) c = GHOSTS[Math.random()*GHOSTS.length|0];
+    else { const pool = (Math.random()<hardChance && HARD.length) ? HARD : EASY;
+           c = pool[Math.random()*pool.length|0]; }
+    if(!seen.has(c)) return c;
+  }
+  return GHOSTS[Math.random()*GHOSTS.length|0];
+}
+function next(){
+  round++;
+  cur = pick(); seen.add(cur); isReal = !!REAL[cur]; locked = false;
+  const g = $('glyph');
+  g.textContent = cur; g.classList.remove('struck'); void g.offsetWidth; g.classList.add('struck');
+  $('codept').textContent = 'U+' + cur.charCodeAt(0).toString(16).toUpperCase();
+  $('verdict').innerHTML = '';
+  $('btnLive').disabled = $('btnGhost').disabled = false;
+}
+function judge(saidReal){
+  if(locked) return;
+  locked = true;
+  $('btnLive').disabled = $('btnGhost').disabled = true;
+  const ok = saidReal === isReal;
+  if(ok){
+    streak++; best = Math.max(best,streak);
+    score += 10 + (streak-1)*5 + (TRICKY.has(cur)?10:0);
+  } else {
+    streak = 0; lives--;
+    missedList.push(cur);
+  }
+  const body = isReal
+    ? `살아 있는 글자입니다. <span class="sample">${REAL[cur]}</span>`
+    : `어떤 낱말에도 쓰이지 않는 글자입니다. 유니코드가 조합을 허락했을 뿐입니다.`;
+  $('verdict').innerHTML =
+    `<h2 class="${ok?'right':'wrong'}">${ok?'맞혔습니다':'틀렸습니다'}</h2><p>${body}</p>`;
+  paint();
+  setTimeout(()=> lives<=0 ? gameOver() : next(), 1150);
+}
+function skip(){
+  if(locked || !skips) return;
+  skips--; paint();
+  locked = true;
+  $('verdict').innerHTML = `<h2>건너뜁니다</h2><p>${cur} 은(는) ${isReal?`실재하는 글자였습니다. <span class="sample">${REAL[cur]}</span>`:'유령이었습니다.'}</p>`;
+  setTimeout(next, 1000);
+}
+function gameOver(){
+  $('play').classList.add('hidden');
+  $('over').classList.remove('hidden');
+  $('finalScore').textContent = score;
+  $('overLine').textContent = `글자 ${seen.size}개를 마주했고 최고 ${best}연속을 기록했습니다.`;
+  $('missed').innerHTML = missedList.length
+    ? '놓친 글자<br>' + missedList.map(c=>`<b>${c}</b> ${REAL[c] ? REAL[c] : '유령'}`).join(' &nbsp;·&nbsp; ')
+    : '';
+  $('again').focus();
+}
+
+$('start').onclick = ()=>{ $('intro').classList.add('hidden'); $('play').classList.remove('hidden'); reset(); };
+$('again').onclick = ()=>{ $('over').classList.add('hidden'); $('play').classList.remove('hidden'); reset(); };
+$('btnLive').onclick = ()=>judge(true);
+$('btnGhost').onclick = ()=>judge(false);
+$('btnSkip').onclick = skip;
+addEventListener('keydown', e=>{
+  if($('play').classList.contains('hidden')) return;
+  if(e.key==='ArrowLeft') judge(true);
+  else if(e.key==='ArrowRight') judge(false);
+  else if(e.key==='s'||e.key==='S'||e.key==='ㄴ') skip();
+});
+</script>
+</body>
+</html>

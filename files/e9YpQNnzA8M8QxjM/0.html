@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>콜라츠 얼음판 게임</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#e8f7ff,#f7fcff);color:#17324d;font-family:system-ui,"Malgun Gothic",sans-serif}
+main{width:min(1000px,100%);margin:auto;padding:18px}
+h1{font-size:clamp(24px,4vw,36px);margin:3px 0 5px}
+.intro{margin:0 0 14px;color:#42657d}
+.panel{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#fff;padding:12px;border-radius:14px;margin-bottom:12px;box-shadow:0 3px 12px #8ab8d833}
+label{font-weight:700}
+input,button{font:inherit;border:1px solid #b4ccdc;border-radius:9px;padding:9px 12px}
+input{width:145px;background:#fff}
+button{cursor:pointer;background:#1769aa;color:white;border:0;font-weight:750}
+button:hover{background:#0f548c}
+button.secondary{background:#e3f1fa;color:#174b6e;border:1px solid #c2dce9}
+button:disabled{opacity:.45;cursor:not-allowed}
+#game{display:block;width:100%;height:auto;border-radius:16px;border:2px solid #b5d9ec;background:#c8edff;box-shadow:0 5px 18px #75a9c833;touch-action:manipulation}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.stat{background:#fff;padding:10px 12px;border-radius:12px;box-shadow:0 2px 8px #8ab8d822}
+.stat small{display:block;color:#658398;font-size:12px}.stat strong{font-size:clamp(17px,3vw,23px);overflow-wrap:anywhere}
+#status{font-weight:750;min-height:1.6em;margin:6px 2px;color:#164a6b}
+.help{font-size:14px;line-height:1.55;color:#48687c;background:#ffffffb8;border-radius:12px;padding:11px 14px}
+kbd{background:#f1f7fa;border:1px solid #bed4e1;border-radius:5px;padding:1px 5px;color:#17324d}
+@media(max-width:560px){main{padding:10px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{gap:8px}input{width:120px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>🧊 콜라츠 얼음판</h1>
+  <p class="intro">콜라츠 수열을 풀어 발판을 열고, 미끄러운 얼음판을 건너가자!</p>
+
+  <div class="panel" id="startPanel">
+    <label for="startNumber">시작할 양의 정수</label>
+    <input id="startNumber" type="number" min="1" max="1000000" step="1" value="6">
+    <button id="startBtn">게임 시작</button>
+    <span style="font-size:13px;color:#628096">예: 6 → 3 → 10 → 5 → 16 → …</span>
+  </div>
+
+  <canvas id="game" width="960" height="500" aria-label="콜라츠 얼음판 게임 화면"></canvas>
+
+  <div class="stats">
+    <div class="stat"><small>현재 숫자</small><strong id="current">—</strong></div>
+    <div class="stat"><small>다음 숫자</small><strong id="next">—</strong></div>
+    <div class="stat"><small>열어 둔 발판</small><strong id="tiles">1칸</strong></div>
+    <div class="stat"><small>이동 거리</small><strong id="distance">0칸</strong></div>
+  </div>
+
+  <div class="panel">
+    <label for="answer">다음 숫자 입력</label>
+    <input id="answer" type="number" inputmode="numeric" placeholder="다음 숫자">
+    <button id="submitBtn">발판 열기 ↵</button>
+    <button class="secondary" id="jumpBtn" type="button">점프 ␣</button>
+    <button class="secondary" id="restartBtn" type="button">새 숫자로 다시 시작</button>
+  </div>
+  <div id="status" role="status">시작할 숫자를 입력하고 게임 시작을 눌러 줘.</div>
+  <div class="help">
+    <b>조작:</b> <kbd>←</kbd> <kbd>→</kbd> 방향키로 이동 · <kbd>Space</kbd> 점프 · 숫자를 입력하고 <kbd>Enter</kbd>를 누르면 다음 발판이 열려요.<br>
+    <b>규칙:</b> 짝수는 2로 나누고, 홀수는 3을 곱한 뒤 1을 더해요. 발판 사이로 떨어지면 게임 오버이며, 이동한 칸 수가 기록돼요.
+  </div>
+</main>
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const startInput = document.getElementById('startNumber');
+  const answerInput = document.getElementById('answer');
+  const currentEl = document.getElementById('current');
+  const nextEl = document.getElementById('next');
+  const tilesEl = document.getElementById('tiles');
+  const distanceEl = document.getElementById('distance');
+  const statusEl = document.getElementById('status');
+
+  const W = canvas.width, H = canvas.height;
+  const platformW = 150, gap = 62;
+  let running = false, gameOver = false, number = 6, target = 3;
+  let platforms = [], player = {}, cameraX = 0, unlocked = 0, landed = 0;
+  let keys = {}, lastTime = 0, feedbackTimer = 0, bestDistance = 0;
+
+  function collatz(n) { return n % 2 === 0 ? n / 2 : 3 * n + 1; }
+  function createPlatforms() {
+    platforms = [];
+    let x = 20, y = 390;
+    for (let i = 0; i < 300; i++) {
+      if (i > 0) {
+        x += platformW + gap + Math.round(Math.sin(i * 1.7) * 12);
+        y = 370 + Math.round(Math.sin(i * 1.13) * 42);
+        y = Math.max(305, Math.min(405, y));
+      }
+      platforms.push({x, y, w:platformW, h:18, id:i});
+    }
+  }
+  function startGame(n) {
+    number = n; target = collatz(number);
+    createPlatforms();
+    player = {x:55, y:350, w:27, h:38, vx:0, vy:0, onGround:false};
+    cameraX = 0; unlocked = 0; landed = 0; gameOver = false; running = true;
+    answerInput.value = '';
+    answerInput.disabled = false;
+    document.getElementById('submitBtn').disabled = false;
+    updateStats();
+    statusEl.textContent = '첫 발판에서 출발! 다음 숫자를 입력해 발판을 열어 봐.';
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+  function updateStats() {
+    currentEl.textContent = running || gameOver ? number.toLocaleString('ko-KR') : '—';
+    nextEl.textContent = running ? target.toLocaleString('ko-KR') : '—';
+    tilesEl.textContent = `${unlocked + 1}칸`;
+    const dist = Math.max(0, Math.floor((player.x - 55) / (platformW + gap)));
+    distanceEl.textContent = `${Math.max(landed,dist)}칸`;
+  }
+  function submitAnswer() {
+    if (!running || gameOver) return;
+    const raw = answerInput.value.trim();
+    if (!raw) { statusEl.textContent = '다음 숫자를 먼저 입력해 줘.'; return; }
+    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
+      statusEl.textContent = '0 이상의 정수를 입력해 줘.'; return;
+    }
+    const entered = Number(raw);
+    if (entered !== target) {
+      statusEl.textContent = `아쉬워! ${number} 다음 숫자는 ${target}이야. 다시 입력해 봐.`;
+      answerInput.select(); return;
+    }
+    number = target;
+    target = collatz(number);
+    unlocked = Math.min(unlocked + 1, platforms.length - 1);
+    answerInput.value = '';
+    statusEl.textContent = `정답! ${number} 발판이 열렸어. 방향키와 스페이스바로 건너가자!`;
+    updateStats();
+  }
+  function endGame() {
+    if (gameOver) return;
+    gameOver = true; running = false;
+    const dist = Math.max(landed, Math.floor((player.x - 55) / (platformW + gap)));
+    bestDistance = Math.max(bestDistance, dist);
+    statusEl.textContent = `게임 오버! 이동한 칸 수: ${dist}칸 · 시작 숫자를 바꾸거나 다시 시작해 봐.`;
+    answerInput.disabled = true;
+    document.getElementById('submitBtn').disabled = true;
+    updateStats();
+  }
+  function jump() {
+    if (running && !gameOver && player.onGround) {
+      player.vy = -510;
+      player.onGround = false;
+    }
+  }
+  function loop(now) {
+    if (!running || gameOver) { draw(); return; }
+    let dt = Math.min((now - lastTime) / 1000, 0.03);
+    lastTime = now;
+    update(dt);
+    draw();
+    if (running && !gameOver) requestAnimationFrame(loop);
+  }
+  function update(dt) {
+    const prevBottom = player.y + player.h;
+    if (keys.ArrowLeft) player.vx -= 900 * dt;
+    if (keys.ArrowRight) player.vx += 900 * dt;
+    player.vx *= Math.pow(0.985, dt * 60);
+    player.vx = Math.max(-270, Math.min(270, player.vx));
+    player.x += player.vx * dt;
+    if (player.x < 0) {player.x = 0; player.vx = 0;}
+    player.vy += 1250 * dt;
+    player.y += player.vy * dt;
+    player.onGround = false;
+
+    for (const p of platforms) {
+      if (p.id > unlocked) continue;
+      const overlapX = player.x + player.w > p.x && player.x < p.x + p.w;
+      const bottom = player.y + player.h;
+      if (overlapX && player.vy >= 0 && prevBottom <= p.y + 5 && bottom >= p.y) {
+        player.y = p.y - player.h;
+        player.vy = 0;
+        player.onGround = true;
+        landed = Math.max(landed, p.id);
+      }
+    }
+    if (player.y > H + 100) endGame();
+
+    cameraX = Math.max(0, player.x - 230);
+    updateStats();
+  }
+  function roundedRect(x,y,w,h,r,fill,stroke) {
+    ctx.beginPath(); ctx.roundRect(x,y,w,h,r);
+    if (fill) {ctx.fillStyle=fill;ctx.fill();}
+    if (stroke) {ctx.strokeStyle=stroke;ctx.stroke();}
+  }
+  function draw() {
+    const grad = ctx.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0,'#bfeaff'); grad.addColorStop(1,'#eefaff');
+    ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+    // distant snowy hills
+    ctx.fillStyle = '#e7f7ff';
+    ctx.beginPath(); ctx.moveTo(0,355);
+    for(let x=0;x<=W;x+=80) ctx.lineTo(x,330 + Math.sin((x+cameraX*.2)/90)*18);
+    ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fill();
+
+    ctx.save(); ctx.translate(-cameraX,0);
+    for (const p of platforms) {
+      if (p.x + p.w < cameraX - 30 || p.x > cameraX + W + 30) continue;
+      const active = p.id <= unlocked;
+      if (active) {
+        roundedRect(p.x,p.y,p.w,p.h,6,'#f8fdff','#6dbbd9');
+        ctx.fillStyle = '#d0f1ff';
+        for(let sx=p.x+10;sx<p.x+p.w-5;sx+=27) {
+          ctx.beginPath();ctx.moveTo(sx,p.y+5);ctx.lineTo(sx+10,p.y+5);ctx.lineTo(sx+4,p.y+10);ctx.fill();
+        }
+      } else {
+        roundedRect(p.x,p.y,p.w,p.h,6,'#9bb9c8','#759aaa');
+        ctx.strokeStyle='#6e91a4';ctx.setLineDash([5,5]);
+        ctx.beginPath();ctx.moveTo(p.x+7,p.y+9);ctx.lineTo(p.x+p.w-7,p.y+9);ctx.stroke();ctx.setLineDash([]);
+        ctx.fillStyle='#40677d';ctx.font='bold 14px system-ui';ctx.textAlign='center';
+        ctx.fillText('잠김',p.x+p.w/2,p.y-8);
+      }
+      ctx.fillStyle = '#6ab8d6';
+      ctx.fillRect(p.x,p.y+p.h-1,p.w,3);
+    }
+    // player body and face
+    roundedRect(player.x,player.y+5,player.w,player.h-5,8,'#1769aa','#0e4e7c');
+    roundedRect(player.x+4,player.y,player.w-8,12,6,'#ffd7aa','#bd875d');
+    ctx.fillStyle='#18364a';
+    ctx.beginPath();ctx.arc(player.x+18,player.y+6,2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';
+    ctx.fillRect(player.x+4,player.y+player.h-7,7,5);
+    ctx.fillRect(player.x+17,player.y+player.h-7,7,5);
+    ctx.restore();
+
+    // status overlay
+    ctx.fillStyle='rgba(255,255,255,.84)';
+    roundedRect(14,14,Math.min(440,W-28),66,12,'rgba(255,255,255,.84)','#c8e4f2');
+    ctx.fillStyle='#174765';ctx.textAlign='left';ctx.font='bold 17px system-ui,"Malgun Gothic",sans-serif';
+    ctx.fillText(running ? `현재 ${number}  →  다음 ${target}` : (gameOver?'GAME OVER':'콜라츠 얼음판'),28,40);
+    ctx.font='14px system-ui,"Malgun Gothic",sans-serif';
+    ctx.fillText(`발판 ${unlocked+1}칸 열림 · 이동 ${Math.max(landed,Math.floor(Math.max(0,player.x-55)/(platformW+gap)))}칸`,28,63);
+
+    if (!running && !gameOver) {
+      ctx.fillStyle='rgba(15,48,70,.65)';ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 32px system-ui';ctx.fillText('숫자를 입력하고 게임 시작!',W/2,H/2);
+    }
+    if (gameOver) {
+      ctx.fillStyle='rgba(12,35,55,.72)';ctx.fillRect(0,0,W,H);
+      ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 42px system-ui';ctx.fillText('GAME OVER',W/2,H/2-30);
+      ctx.font='bold 23px system-ui,"Malgun Gothic",sans-serif';
+      const dist=Math.max(landed,Math.floor(Math.max(0,player.x-55)/(platformW+gap)));
+      ctx.fillText(`이동한 칸 수: ${dist}칸`,W/2,H/2+12);
+      ctx.font='17px system-ui,"Malgun Gothic",sans-serif';ctx.fillText('위에서 새 숫자를 입력하고 다시 시작해!',W/2,H/2+48);
+    }
+  }
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    const n = Number(startInput.value);
+    if (!Number.isSafeInteger(n) || n < 1 || n > 1000000) {
+      statusEl.textContent = '1부터 1,000,000까지의 양의 정수를 입력해 줘.'; return;
+    }
+    startGame(n);
+  });
+  document.getElementById('submitBtn').addEventListener('click', submitAnswer);
+  answerInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {e.preventDefault();submitAnswer();}
+  });
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    const n = Number(startInput.value);
+    if (!Number.isSafeInteger(n) || n < 1 || n > 1000000) {
+      statusEl.textContent = '새로 시작할 양의 정수를 입력해 줘.'; return;
+    }
+    startGame(n);
+  });
+  document.getElementById('jumpBtn').addEventListener('click', jump);
+  window.addEventListener('keydown', e => {
+    if (['ArrowLeft','ArrowRight','Space'].includes(e.code) || ['ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+    if (e.code === 'Space') jump();
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') keys[e.key] = true;
+  });
+  window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') keys[e.key] = false;
+  });
+  canvas.addEventListener('pointerdown', () => canvas.focus());
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚔️ 초성 전사 퀘스트</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;background:linear-gradient(135deg,#15152b,#302052);font-family:Arial,"Noto Sans KR",sans-serif;color:#fff}
+.game{width:min(900px,94vw);padding:24px;background:#19192f;border:2px solid #5c5687;border-radius:24px;box-shadow:0 20px 60px #0008}
+h1{text-align:center;margin:0 0 18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:#30305a;padding:12px;border-radius:14px;text-align:center;font-weight:bold}
+.hpwrap{margin:14px 0 20px;padding:4px;background:#10101d;border-radius:99px}
+#hpbar{height:20px;width:100%;background:#4ade80;border-radius:99px;transition:.3s}
+.battle{height:280px;display:flex;align-items:center;justify-content:space-around;position:relative;overflow:hidden;background:radial-gradient(circle,#454574,#20203d);border-radius:20px;margin-bottom:20px}
+.warrior{font-size:105px;z-index:2}
+.slimebox{width:125px;height:105px;position:relative;display:flex;justify-content:center;align-items:flex-end}
+.slime{
+ width:105px;height:82px;position:relative;
+ background:linear-gradient(145deg,#8cff66,#20b957);
+ border-radius:55% 55% 45% 45% / 65% 65% 35% 35%;
+ box-shadow:inset -8px -10px 0 #168d43, inset 8px 7px 0 #b6ff9d, 0 10px 25px #0005;
+ animation:float 1.7s ease-in-out infinite;
+}
+.slime:before,.slime:after{content:"";position:absolute;top:31px;width:13px;height:18px;background:#17172a;border-radius:50%}
+.slime:before{left:29px}.slime:after{right:29px}
+.mouth{position:absolute;left:42px;top:52px;width:22px;height:11px;border-bottom:4px solid #17172a;border-radius:50%}
+.slime.purple{background:linear-gradient(145deg,#d18cff,#873ce0);box-shadow:inset -8px -10px 0 #6323a8,inset 8px 7px 0 #ebc9ff,0 10px 25px #0005}
+.slime.blue{background:linear-gradient(145deg,#78eaff,#238ee8);box-shadow:inset -8px -10px 0 #1769ae,inset 8px 7px 0 #c3f8ff,0 10px 25px #0005}
+.slime.gold{background:linear-gradient(145deg,#ffe978,#f09a19);box-shadow:inset -8px -10px 0 #bd6b0c,inset 8px 7px 0 #fff2a8,0 10px 25px #0005}
+@keyframes float{50%{transform:translateY(-9px) scale(1.03)}}
+.attack{animation:attack .45s}
+.hit{animation:hit .45s}
+.slime.hit{animation:slimehit .45s}
+@keyframes attack{50%{transform:translateX(90px) rotate(-12deg) scale(1.12)}}
+@keyframes hit{25%,75%{transform:translateX(-12px)}50%{transform:translateX(12px)}}
+@keyframes slimehit{50%{transform:scale(.45) rotate(12deg);opacity:.2}}
+.question{text-align:center;background:#2c2c50;border-radius:18px;padding:20px}
+.label{color:#aaaad0}.cho{font-size:54px;font-weight:900;margin:8px}
+input{width:min(420px,90%);padding:14px;border-radius:12px;border:2px solid #66669a;background:#16162c;color:#fff;font-size:20px;text-align:center}
+button{margin-top:12px;padding:13px 24px;border:0;border-radius:12px;background:#7c5cff;color:#fff;font-size:18px;font-weight:bold;cursor:pointer}
+.restart{background:#eab308;color:#171717;display:none}
+.message{min-height:28px;margin-top:12px;font-size:18px;font-weight:bold}
+.sword{position:absolute;font-size:58px;opacity:0}.sword.show{animation:sword .45s}
+@keyframes sword{0%{opacity:0;transform:translateX(-40px) rotate(-45deg)}45%{opacity:1}100%{opacity:0;transform:translateX(120px) rotate(25deg)}}
+@media(max-width:600px){.warrior{font-size:75px}.cho{font-size:42px}}
+</style>
+</head>
+<body>
+<div class="game">
+<h1>⚔️ 초성 전사 퀘스트 ⚔️</h1>
+<div class="stats">
+<div class="stat">⭐ 레벨 <span id="level">1</span></div>
+<div class="stat">❤️ HP <span id="hpText">100</span></div>
+<div class="stat">🏆 처치 <span id="kills">0</span></div>
+</div>
+<div class="hpwrap"><div id="hpbar"></div></div>
+<div class="battle">
+<div class="warrior" id="warrior">🧑‍⚔️</div>
+<div class="sword" id="sword">⚔️</div>
+<div class="slimebox"><div class="slime" id="slime"><div class="mouth"></div></div></div>
+</div>
+<div class="question">
+<div class="label">이 초성의 단어는?</div>
+<div class="cho" id="cho">ㄱㅂ</div>
+<input id="answer" placeholder="정답 입력" autocomplete="off">
+<br>
+<button id="attackBtn">⚔️ 공격!</button>
+<button class="restart" id="restartBtn">🔄 다시 시작</button>
+<div class="message" id="message">정답을 맞히면 전사가 공격합니다!</div>
+</div>
+</div>
+<script>
+const questions=[["ㄱㅂ","가방"],["ㅅㄱ","시계"],["ㅅㄱ","사과"],["ㅂㄷ","바다"],["ㅅㄹ","사랑"]];
+const slimeTypes=["","purple","blue","gold"];
+let i=0,level=1,hp=100,kills=0,over=false;
+const $=id=>document.getElementById(id);
+function stats(){ $("level").textContent=level;$("hpText").textContent=hp;$("kills").textContent=kills;$("hpbar").style.width=hp+"%";$("hpbar").style.background=hp>50?"#4ade80":hp>20?"#facc15":"#ef4444"}
+function question(){ $("cho").textContent=questions[i][0];$("answer").value="";$("answer").focus();$("slime").className="slime "+slimeTypes[Math.floor(Math.random()*slimeTypes.length)]}
+function attack(){
+ if(over)return;
+ if($("answer").value.trim()===questions[i][1]){
+   $("warrior").classList.remove("attack");$("slime").classList.remove("hit");$("sword").classList.remove("show");void $("warrior").offsetWidth;
+   $("warrior").classList.add("attack");$("slime").classList.add("hit");$("sword").classList.add("show");
+   level++;kills++;$("message").textContent="🎉 정답! 전사가 슬라임을 물리쳤다!";
+   setTimeout(()=>{i++;if(i>=questions.length){i=0;$("message").textContent="🏆 5문제 클리어! 다시 도전!"}question();stats()},450);
+ }else{
+   $("warrior").classList.remove("hit");void $("warrior").offsetWidth;$("warrior").classList.add("hit");
+   level=Math.max(1,level-1);hp=Math.max(0,hp-10);$("message").textContent="❌ 오답! 슬라임의 공격!";
+   stats();
+   if(hp===0){over=true;$("message").textContent="💀 게임 오버!";$("attackBtn").style.display="none";$("restartBtn").style.display="inline-block"}
+ }
+}
+function restart(){i=0;level=1;hp=100;kills=0;over=false;$("attackBtn").style.display="inline-block";$("restartBtn").style.display="none";$("message").textContent="정답을 맞히면 전사가 공격합니다!";stats();question()}
+$("attackBtn").onclick=attack;$("restartBtn").onclick=restart;$("answer").onkeydown=e=>{if(e.key==="Enter")attack()};stats();question();
+</script>
+</body>
+</html>

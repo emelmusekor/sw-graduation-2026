@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10222d">
+<title>체크메이트 퍼즐</title>
+<!--
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: DejaVu fonts
+Upstream-Author: Stepan Roh <src@users.sourceforge.net> (original author),
+                  see /usr/share/doc/fonts-dejavu-core/AUTHORS for full list
+Source: https://dejavu-fonts.github.io/
+
+Files: *
+Copyright: Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved. 
+ Bitstream Vera is a trademark of Bitstream, Inc.
+ DejaVu changes are in public domain.
+License: bitstream-vera
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of the fonts accompanying this license ("Fonts") and associated
+ documentation files (the "Font Software"), to reproduce and distribute the
+ Font Software, including without limitation the rights to use, copy, merge,
+ publish, distribute, and/or sell copies of the Font Software, and to permit
+ persons to whom the Font Software is furnished to do so, subject to the
+ following conditions:
+ .
+ The above copyright and trademark notices and this permission notice shall
+ be included in all copies of one or more of the Font Software typefaces.
+ .
+ The Font Software may be modified, altered, or added to, and in particular
+ the designs of glyphs or characters in the Fonts may be modified and
+ additional glyphs or characters may be added to the Fonts, only if the fonts
+ are renamed to names not containing either the words "Bitstream" or the word
+ "Vera".
+ .
+ This License becomes null and void to the extent applicable to Fonts or Font
+ Software that has been modified and is distributed under the "Bitstream
+ Vera" names.
+ .
+ The Font Software may be sold as part of a larger software package but no
+ copy of one or more of the Font Software typefaces may be sold by itself.
+ .
+ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+ OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT,
+ TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL BITSTREAM OR THE GNOME
+ FOUNDATION BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING
+ ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES,
+ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF
+ THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE
+ FONT SOFTWARE.
+ .
+ Except as contained in this notice, the names of Gnome, the Gnome
+ Foundation, and Bitstream Inc., shall not be used in advertising or
+ otherwise to promote the sale, use or other dealings in this Font Software
+ without prior written authorization from the Gnome Foundation or Bitstream
+ Inc., respectively. For further information, contact: fonts at gnome dot
+ org.
+-->
+<style>
+  @font-face {
+    font-family: Chess Pieces;
+    src: url(data:font/woff;base64,d09GRgABAAAAAA7UABIAAAAAE4QAAl64AAAAAAAAAAAAAAAAAAAAAAAAAABHREVGAAANvAAAABYAAAAWABEAB0dQT1MAAA3UAAAAIAAAACBEdkx1R1NVQgAADfQAAAB6AAAAliekP8NNQVRIAAAOcAAAAGIAAAD2CT8zhE9TLzIAAAakAAAATQAAAFbQMpVqY21hcAAABvQAAAAuAAAANAAMJrJjdnQgAAALIAAAAZUAAAH+AGkdOWZwZ20AAAckAAAAgAAAAKtxNHZqZ2FzcAAADbAAAAAMAAAADAAHAAdnbHlmAAABlAAABHQAAAVOx7LckWhlYWQAAAY4AAAANgAAADYnWUxPaGhlYQAABoQAAAAgAAAAJA2fB29obXR4AAAGcAAAABIAAAASD8ED0GxvY2EAAAYoAAAAEAAAABAErgXWbWF4cAAABggAAAAgAAAAIAR0BnFuYW1lAAAMuAAAAOMAAAHUJ+09vnBvc3QAAA2cAAAAEwAAACD/2wBacHJlcAAAB6QAAAN7AAAFaDsH8QB4nFVTW2wbVRC9c3ftdZPYjh3vrh+7m6zX3s3adZJmH27S5kEeVRLHjvOmKG2RikRoTSOIaBRaVCrxhYRapYQglY+q5SGVfBf6Qb/a0hapUn9SJH4QAgQSAiHED7E3XKcpKdpZ3Zl75849M2cGedB9hNzHXd8iP2pCCTSFXkLzaBm9ixDYWVVT4z5gQxzP8bIh29lusMwWUOKMm+F4CMgBCKhaC9nsBqOdt0w7a2ctxTIsgzVYheV4CUSwjXaJBHGTSwEIScTzaRgfACtbWfmZGBzvZg1TI4F2b8lUEbBijHx0aWpihLw7+x7MhLmR8clLY/kRM47B6cF/l2+m1MHSqbvzxdFEk7e+VHqlVKr3NiZHx+bvnioNaHplI5Lhw5kwET4TgY8riw+dX4KBrr6Bpd7uLl3Ef2JR7+p6bmmgrysYdH6lvqaotKCPrxbHV5p9Ho+veWW8uDquC2mKqnzpPIJW5zyc83L27ZOlOycacaInyND2odnZQzbNBHsSuPHEndLJ2zbndc7Tb0XSESLhDM9nyjfu3XvI1MnL/X1n+mU+QWFMJXi5/0xf/7JcxyAK/UA4GSGcDKFRVCRMqNp2cUg93EwDFX/Giv3vjFjWrkU9aykUYctlySxU//yxOtEWBVugO/4wJ4Oi1ShYIm75Kt2PJSsmWhLVr95sEe2YZIu1M3MAadESJEv0Hr9SvkYlKjp+XNGpTXxMMAQivZzjxreOCO0CkUy8EqJMqU0wo1FTsMPlB/jH1lSs6hibrq+MYCqeJirZOOrsqzzCrd8UCs7G2BiiYXrLcW24NkgFGJREOsl8B3CDzBpkUVgmwJPOkkmHZY2AopFeIydVD3qj8jZ+UP6tDOzn4Fucm1vcPLd4BODIIuy5jtc2f6ffOXq03Lqw4FIuX7568YPKF6sXrl278CEeXLt49fI/m9kswnADIddpUncT9ZK3zez2BGhWtau31f/KGdoegOrHup+oZAtkUIEgUyyFIDVYvN7kqT2Y0AH0dEGQogEuU0jphQxbHxXE/N4UQCrZWetpbAKu3Av+CCTX10+vr2N80Ar41J6hIl0czqV8NUFR09O5VCqX1jWxYY8vlRsmR0Pdqj9gHey0nVPwvgWRs6WzRBCp4ijJ4vudLIbRWHWSLZNgz24DN0IKapCJiSxTcyttiluJK1lG1YhTdeyeuHI8w3IHoJ2oZNopNnSABNHiwKMGA1NcUuqc9sdpjMOZsu2FVeh7o+aFl2mq7eTrsedx23EqE5rff532sINp94vJRaFmiOmG+yYsufMZ+mdei3RwLdL4YW9rHTjr5YX9nVcg9pqH+WxlvihM/nQrFn11vmaPEFWSfbE3t+qlffG2XkcPi34rjnsPO39VaGqCpAVtW1uuTddj1EIyJqiDT1naoWuHrSdk7bIWrHJ1oPaTFbVZYlPT+ZgY9fN7C3ozoSYQiUm5GZ2TVPXSp3XQQYAlC6xfVHMTk2uEiwZRm8qnUvkpTQwRJtYmJ3KqWB8qON9d6ez4FyJYJhYAAQAAAAcDVAArAGgADAACABAAmQAIAAAEFQIWAAgABAAAAAAAygFGAYYB6QJeAqcAAQAAAAJeuIFR36ZfDzz1AB8IAAAAAADg+tE5AAAAAOD60Tn31vxMDlkJ3AAAAAgAAgAAAAAAAATNAGYHLADJAOIBVQG2AUwBMAAAeJxjYGRgYM/9J8vAwPfv+7VfgXyRDEARFMAEAJfqBh94nGNgZOFjnMDAysDAasw6k4GBUQ5CM19nSGMSYmBg4mZjZuZgYWJiYQADBwYYCEhzTWFwUItSi2cT+SfCOIs9l/ExUJgRJAcAe1YJ+gAAAHicY2BgYGJgYGAGYhEgyQimWRgUgDQLEAL5avH//wPJqP//by4HyzMAAFg9BuEAAHic287OxsrCzMTIoKMgsIFJ1TNlg0NghMKJSEVdHTSuggC7wgaGgA28lQo7/v8PiGCRZo3cwCqzgVmVYwOLqvJDXJIPdXW8AyIUNvx1dYGa6prgAhQLjgAyQTygMFDc1QUsB7J0A6sqEHkmbFBIzlDoEuhStuoSSLXSBQCqLzJgeJzVkvlTlWUUx4UPp4S78N7LBSWQonoVIUBvCYagl2tFQFqGptbQtLxt1rTvdo00UHEBU19L1EzbFNsTsNu+OFPa5jbti2J72b68zRx6/oJ+bTq/fc/5nHnO9ztPX2pLbOBvxYvwl82fUf5w+T3Ib8qvyi82Pwf5yeVHm0PttXJI+cHle5fvPL71+Eb5uoqv4nypfBHlYH+THHTpN2B/Ewf2l8sBj/3lfK58pnwa5ZMIH7t8pHwY5oME7yd5T9ln8H0J9u6pk70J9tSxe1ee7FZ25fGu8o7ytvKW8qbLzh0FslPZUcAbUV5XtreGZHs+r+XwqvKK8rLykvKi8oLyvPKc8qySVJ4Jsa3Nlm1KX29S+pTenmbpTdLbktaz1Zae5tgAPbG0rTZPK0+5PKk8oTyuPKY86vBIkC3dtmxx6N4clm6bzWE2maM3eTysPKQ8qDwQ5n5l44agbIyyIch9DusNst7lXmXdWr+sU9b6WdOVK2sculZb0pXLaot7MrhbWeUGZJXiBlhplla6rFgelBVFLA9yl8eyzqQsUzo7mqUzSWdLWsdSWzqa6YilLbVZoixeVCaLlUVltBub7bUsXOCThREW+JhvGvMd2kxSbTatIe5U5s0NyTxlbog7lBbldiU2MCeRkDlKIsFtDrOnZstsm1uVW5Sbg9zk58YMblCu97jO41qPazyuVq5SrlSuKORyZVYoLrOauEy5NMElRlysXKQ4yoXKBcr5VZznca6fZuUc5Wxl5owMmekxI4PpObkyPcpZyjTz8rQ4U7NpSrGkaShnRpjSkCVTlDN8nK5MnmTJZGWSxWlKo5k0Kg31ljRkUT8sIPUWpwaoU05xOdnlJGViaqlM9IgnqW0kpkxQxteEZXyEmupMqQlTPS4g1bGBTMYFqFJOVMZWRmSsR2WFJZURKsb4pMJijI8TCjg+QHS0T6LKaB+jyn0yKkC5j7LSdCmzKE3nuCglxbaUOBSPDEuxzcgwRSNsKaplhM1w2yfDM7F9HKscoxydSaHxWRjmKIcjPQqMhQKHYQHyTYL5Sp7HEXFyjchVhjoMMUkNUXLMUk4u2UpEyVLCBggrIeM1FMdKkOkQVAL+HAkofkP7c/ApGRbpymCDDVYOj3CYQ5oZppkfkI3poqQanVpKisUgJaUvxWldklLyf6hB//UB/1rD/gERC48YAHicJVAtSENRFP7OPee9BwYRWRWDSWQYhsiwGsRgGMNkGIYXLEOGiAxZkCEGeUEQGSIiMmTBIAtDLCIi8nhpLIhBDCKCiEEWxe9NDvdy73fv+X6OzKCDmHWLFo6lyVsIYJ3IqbtCHRtE7iSWPZcl1sQ3uvy5i1hbBllEjijw5Dn8SBFtcuQlI/nAN9iSta1gHXu3BLNWscRKVpGcnnnLXpMrr/duFI8YR0deUMG1fmhOb2zehvGiibbwRhUjf4wI56jSS0bKqLmqKxB58BI0WGW+J3IiXbq7lh30cKTmFnAiPeaK0ceOFl0N0JwL6f+BXAn7G6gYvJ4M4ddNEaN7aq0O9jHNer1BfaNG5SLO/Y6fCSaokk6sKXfy6R/gFF1d0XV9lrpN2IUtIPqfgJYQkbuR9vihbDF7WtWU3W1aSVr4sFKwSu77NBE1267ARCFuuDb9EWaak7ru0Wn6OoYkWLRp9pMh2GZqoKwzWOOpiktcIauHiMg0yOvPen12HtsrM0ey7/pIdB6TCO2Ls0YGOPwDrOeDPgAAAHiclY9LSwMxFEZPbH2uRVxmqSBSWtC1DwQ3Lqq4cJfWUVt1pnRqwX/vaRxKdaVckvvl5nskwCYPtAjtbQgdaHBgz9M3XmMrXDW4tTJvr+B19sNNgzfYDU9cUDHhkykjnnlhRuSAIYf2Lh2rJxrIiJzLmVG7phQk3jlyek0p/1h0xpsV6S+96nwq7IWaufujzJ0/pJ4sU+9Mmps1VlPKXrwjqflf4qVorO6eDxlDuSm7FVmR8o+iLqX7RM5A35G8qL4yPeW73z632aX2RZX16nSRWsutslPX7B6nP1SN5gsfcELPAHicY2BmAIP/NxiiGLAAADMvAjUAAAAAAgAIAAL//wADAAEAAAAMAAAAAAAAAAIAAQABAAYAAQAAAAEAAAAKABwAHgABREZMVAAIAAQAAAAA//8AAAAAAAB4nD2OsQ1CMRBDjURFzQAMg6goWcBBIYfyc5GOUEB9EyD2/VwaXDxZlmUZGwA7fPDF/ng6X/CmMcFpTeHJeIdfqY+gZAu+bIGX3MMXyxUu1OhITpFUKuEL+2FyxELjELjWmfTCBrenRnPctARl7mMbH7Cu+OsHt6ktqgAAeJxjYGRgYOBieMDwgiGAwYaHgf0ukM/A1MTAwJLAwMB6lQEMQGxkAOMzZkDZoQwEASMf0NwywuoYoiBqQTScjWQGingUEr8IwWayYGD43Q9k28C1agB9yQUxhIEBAHZPDfMAAA==) format("woff");
+    font-display: swap;
+  }
+  :root {
+    color-scheme: dark;
+    --text: #f6f0e5;
+    --muted: #aec4cb;
+    --accent: #ffd68c;
+    --line: #506c78;
+    --panel: #132a36;
+    --pale: #f1e3cf;
+    --blue: #4a8397;
+    font-family: "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", sans-serif;
+    background: #0d1e29;
+    color: var(--text);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: clamp(1rem, 4vh, 2.75rem) clamp(0.85rem, 4vw, 2.5rem) 2rem;
+    background: radial-gradient(ellipse at 23% 10%, #213f4d 0%, #112732 55%, #0d1e29 100%);
+  }
+  main {
+    --board-size: clamp(19rem, 67vh, 38rem);
+    max-width: calc(var(--board-size) + 22rem);
+    margin-inline: auto;
+  }
+  h1, h2, p { margin: 0; }
+  h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.07em;
+    line-height: 1.18;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .puzzles {
+    display: flex;
+    gap: 0.6rem;
+    margin: 1rem 0 1.15rem;
+  }
+  .puzzles button, .actions button {
+    border: 1px solid var(--line);
+    background: #193542;
+    border-radius: 0.6rem;
+    padding: 0.64rem 0.82rem;
+    font-weight: 700;
+    font-size: 0.94rem;
+  }
+  .puzzles button { color: #d6e5e8; }
+  .puzzles button:hover, .actions button:hover { background: #274853; }
+  .puzzles button[aria-pressed="true"], .actions .next {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #242516;
+  }
+  .puzzles button[aria-pressed="true"]:hover, .actions .next:hover { background: #ffe3aa; }
+  .game {
+    display: grid;
+    grid-template-columns: minmax(0, var(--board-size)) minmax(15.5rem, 1fr);
+    gap: clamp(1rem, 3vw, 2rem);
+    align-items: start;
+  }
+  .board-frame {
+    padding: clamp(0.32rem, 1vw, 0.55rem);
+    background: #274755;
+    box-shadow: 0 20px 45px #050f1780, inset 0 0 0 1px #587885;
+    border-radius: 0.75rem;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    aspect-ratio: 1;
+    border-radius: 0.39rem;
+    overflow: hidden;
+    container-type: inline-size;
+  }
+  .square {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    min-width: 0;
+    border: 0;
+    border-radius: 0;
+    user-select: none;
+    touch-action: manipulation;
+    background: var(--light-square);
+    --light-square: linear-gradient(145deg, #f8ecdb, var(--pale));
+    --dark-square: linear-gradient(145deg, #548fa2, var(--blue));
+    --coord: #435761;
+  }
+  .square.dark { background: var(--dark-square); --coord: #f6f4e9; }
+  .square:focus-visible { outline: 3px solid #10222d; outline-offset: -4px; z-index: 2; }
+  .square.last::before, .square.selected::before, .square.check::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .square.last::before { background: #ffe08b60; }
+  .square.selected::before { background: #ffc45270; box-shadow: inset 0 0 0 3px #7b4c14; }
+  .square.check::before { background: #d45e578a; box-shadow: inset 0 0 0 3px #8f3029; }
+  .square.target::after {
+    content: "";
+    width: 26%;
+    aspect-ratio: 1;
+    position: absolute;
+    border-radius: 50%;
+    background: #183e45aa;
+    pointer-events: none;
+  }
+  .square.capture::after {
+    width: 86%;
+    background: transparent;
+    border: clamp(2px, 0.65cqi, 5px) solid #183e45ae;
+  }
+  .board.finished .square { cursor: default; }
+  .piece {
+    position: relative;
+    font-family: Chess Pieces, "Segoe UI Symbol", "DejaVu Sans", sans-serif;
+    font-size: 10.3cqi;
+    line-height: 1;
+    color: #172b37;
+    -webkit-text-stroke: 0.19cqi #ecf3ed;
+    paint-order: stroke fill;
+    text-shadow: 0 0.21cqi 0.3cqi #0a1b27ad;
+  }
+  .piece.white {
+    color: #fff9e9;
+    -webkit-text-stroke: 0.5cqi #132731;
+  }
+  .coord {
+    position: absolute;
+    z-index: 1;
+    color: var(--coord);
+    font: 800 clamp(9px, 2.45cqi, 15px)/1 system-ui, sans-serif;
+    pointer-events: none;
+  }
+  .rank { top: 7%; left: 7%; }
+  .file { bottom: 7%; right: 7%; }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    border-radius: 0.85rem;
+    padding: clamp(0.9rem, 2.6vw, 1.5rem);
+  }
+  .panel h2 { font-size: clamp(1.45rem, 2.6vw, 1.9rem); letter-spacing: -0.06em; }
+  .rule, .empty {
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .rule { margin-top: 0.35rem; }
+  .counter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-block: 1px solid #395863;
+    padding: 0.55rem 0;
+  }
+  .counter-copy { font-size: 0.92rem; font-weight: 700; }
+  .number {
+    color: var(--accent);
+    font-size: 2.5rem;
+    line-height: 1.1;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .status-box {
+    min-height: 5.05rem;
+    background: #0e2230;
+    border-radius: 0.55rem;
+    border-left: 3px solid #7dacc0;
+    padding: 0.67rem 0.75rem;
+  }
+  .status-box.win { border-color: #7cddb1; }
+  .status-box.loss { border-color: #ff9d91; }
+  .status-box.win strong { color: #a1edc6; }
+  .status-box.loss strong { color: #ffc1b8; }
+  .status-box p { margin-top: 0.22rem; color: #c7dade; font-size: 0.87rem; line-height: 1.5; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.48rem; }
+  .log { min-height: 3.4rem; }
+  .log h3 { margin: 0 0 0.35rem; font-size: 0.9rem; }
+  .log ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.23rem;
+  }
+  .log li {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr;
+    gap: 0.35rem;
+    color: #e2e9ea;
+    font: 600 0.87rem/1.5 "Consolas", monospace;
+  }
+  .log li span:first-child { color: var(--muted); }
+  [hidden] { display: none !important; }
+  @media (max-width: 690px) {
+    main { max-width: 34rem; }
+    .game { grid-template-columns: minmax(0, 1fr); }
+    .panel { gap: 0.8rem; }
+    .panel .log { min-height: 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>체크메이트 퍼즐</h1></header>
+  <nav class="puzzles" aria-label="문제 선택">
+    <button type="button" data-puzzle="0" aria-pressed="true">연습 · 1수</button>
+    <button type="button" data-puzzle="1" aria-pressed="false">도전 · 3수</button>
+  </nav>
+
+  <div class="game">
+    <div class="board-frame">
+      <div id="board" class="board" role="group" aria-label="체스판"></div>
+    </div>
+    <section class="panel" aria-labelledby="goal">
+      <div>
+        <h2 id="goal">1수 안에 체크메이트</h2>
+        <p class="rule">백만 연속으로 움직여요. 흑 폰의 전진 방향은 위쪽(8랭크)이에요.</p>
+      </div>
+      <div class="counter">
+        <div class="counter-copy">백의 남은 수</div>
+        <output class="number" id="remaining" aria-live="off">1</output>
+      </div>
+      <div id="status-box" class="status-box" role="status" aria-atomic="true">
+        <strong id="status"></strong>
+        <p id="instruction"></p>
+      </div>
+      <div class="actions">
+        <button type="button" id="reset">다시 시작</button>
+        <button type="button" id="next" class="next" hidden>3수 문제 풀기</button>
+      </div>
+      <section class="log" aria-labelledby="log-title">
+        <h3 id="log-title">이동 기록</h3>
+        <p class="empty" id="empty-log">기물을 움직이면 여기에 표시돼요.</p>
+        <ol id="moves"></ol>
+      </section>
+    </section>
+  </div>
+</main>
+<script>
+const files = "abcdefgh";
+const knightSteps = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
+const straightSteps = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const diagonalSteps = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+const kingSteps = [...straightSteps, ...diagonalSteps];
+// Both colors' pawns advance toward rank 8 in these puzzles.
+const pawnForward = -1;
+const pawnStartRow = 6;
+const pawnPromotionRow = 0;
+const pieceName = { K: "킹", Q: "퀸", R: "룩", B: "비숍", N: "나이트", P: "폰" };
+
+function squareName(square) {
+  return files[square % 8] + (8 - Math.floor(square / 8));
+}
+
+function squareIndex(name) {
+  return (8 - Number(name[1])) * 8 + files.indexOf(name[0]);
+}
+
+function setup(pieces) {
+  const board = Array(64).fill("");
+  for (const [square, piece] of Object.entries(pieces)) board[squareIndex(square)] = piece;
+  return board;
+}
+
+function sideOf(piece) {
+  return piece === piece.toUpperCase() ? "white" : "black";
+}
+
+function offset(square, dx, dy) {
+  const x = square % 8 + dx;
+  const y = Math.floor(square / 8) + dy;
+  return x >= 0 && x < 8 && y >= 0 && y < 8 ? y * 8 + x : -1;
+}
+
+function directions(type) {
+  if (type === "N") return knightSteps;
+  if (type === "R") return straightSteps;
+  if (type === "B") return diagonalSteps;
+  return kingSteps;
+}
+
+function attacksFrom(board, from) {
+  const piece = board[from];
+  const type = piece.toUpperCase();
+  if (type === "P") {
+    return [offset(from, -1, pawnForward), offset(from, 1, pawnForward)]
+      .filter(square => square >= 0);
+  }
+
+  const attacks = [];
+  const sliding = type === "Q" || type === "B" || type === "R";
+  for (const [dx, dy] of directions(type)) {
+    for (let to = offset(from, dx, dy); to >= 0; to = offset(to, dx, dy)) {
+      attacks.push(to);
+      if (!sliding || board[to]) break;
+    }
+  }
+  return attacks;
+}
+
+function inCheck(board, side) {
+  const king = board.indexOf(side === "white" ? "K" : "k");
+  return board.some((piece, from) =>
+    piece && sideOf(piece) !== side && attacksFrom(board, from).includes(king)
+  );
+}
+
+function afterMove(board, move) {
+  const next = board.slice();
+  next[move.to] = move.promotion || next[move.from];
+  next[move.from] = "";
+  return next;
+}
+
+// These positions have no castling rights, and en passant is unreachable.
+function legalMoves(board, side) {
+  const moves = [];
+  for (let from = 0; from < board.length; from++) {
+    const piece = board[from];
+    if (!piece || sideOf(piece) !== side) continue;
+    const pawn = piece.toUpperCase() === "P";
+    const attacks = attacksFrom(board, from);
+    const targets = attacks.filter(to => {
+      const target = board[to];
+      return target
+        ? sideOf(target) !== side && target.toUpperCase() !== "K"
+        : !pawn;
+    });
+
+    if (pawn) {
+      const oneAhead = offset(from, 0, pawnForward);
+      if (oneAhead >= 0 && !board[oneAhead]) {
+        targets.push(oneAhead);
+        const twoAhead = offset(from, 0, pawnForward * 2);
+        if (Math.floor(from / 8) === pawnStartRow && !board[twoAhead]) targets.push(twoAhead);
+      }
+    }
+
+    for (const to of targets) {
+      const promotions = pawn && Math.floor(to / 8) === pawnPromotionRow
+        ? [...(side === "white" ? "QRBN" : "qrbn")]
+        : [""];
+      for (const promotion of promotions) {
+        const move = { from, to, promotion };
+        if (!inCheck(afterMove(board, move), side)) moves.push(move);
+      }
+    }
+  }
+  return moves;
+}
+
+const puzzles = [
+  { limit: 1, pieces: { g6: "K", h4: "Q", g2: "p", h2: "p", h1: "k" } },
+  { limit: 3, pieces: { a8: "K", g8: "Q", b7: "N", g2: "p", h2: "p", g1: "r", h1: "k" } },
+];
+
+const glyphs = { K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟" };
+const byId = id => document.getElementById(id);
+const boardView = byId("board");
+const tabs = [...document.querySelectorAll("[data-puzzle]")];
+const cells = [];
+let puzzleIndex;
+let board;
+let whiteLeft;
+let whiteMoves;
+let selected;
+let playerMoves;
+let history;
+let phase;
+let status;
+let instruction;
+let lastMove;
+
+for (let square = 0; square < 64; square++) {
+  const x = square % 8;
+  const y = Math.floor(square / 8);
+  const cell = document.createElement("button");
+  cell.type = "button";
+  cell.className = (x + y) % 2 === 0 ? "square" : "square dark";
+  cell.dataset.square = squareName(square);
+  cell.tabIndex = square === 0 ? 0 : -1;
+
+  const piece = document.createElement("span");
+  piece.className = "piece";
+  piece.setAttribute("aria-hidden", "true");
+  cell.append(piece);
+
+  for (const [visible, className, label] of [[x === 0, "rank", 8 - y], [y === 7, "file", files[x]]]) {
+    if (!visible) continue;
+    const coordinate = document.createElement("span");
+    coordinate.className = "coord " + className;
+    coordinate.textContent = label;
+    coordinate.setAttribute("aria-hidden", "true");
+    cell.append(coordinate);
+  }
+  cell.addEventListener("click", () => {
+    moveFocus(square, false);
+    chooseSquare(square);
+  });
+  cell.addEventListener("keydown", event => {
+    const keySteps = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const step = keySteps[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = offset(square, ...step);
+    if (next >= 0) moveFocus(next, true);
+  });
+  boardView.append(cell);
+  cells.push({ cell, piece });
+}
+
+function moveFocus(square, focus) {
+  for (let i = 0; i < cells.length; i++) cells[i].cell.tabIndex = i === square ? 0 : -1;
+  if (focus) cells[square].cell.focus();
+}
+
+function start(index) {
+  puzzleIndex = index;
+  const puzzle = puzzles[index];
+  board = setup(puzzle.pieces);
+  whiteLeft = puzzle.limit;
+  selected = null;
+  history = [];
+  lastMove = null;
+  byId("goal").textContent = puzzle.limit + "수 안에 체크메이트";
+  for (const tab of tabs) tab.setAttribute("aria-pressed", Number(tab.dataset.puzzle) === index);
+  moveFocus(board.findIndex(piece => piece === "Q"), false);
+  whiteTurn();
+}
+
+function update() {
+  const targets = new Set(playerMoves.map(move => move.to));
+  const checkedKing = inCheck(board, "black") ? board.indexOf("k") : (inCheck(board, "white") ? board.indexOf("K") : -1);
+
+  for (let square = 0; square < 64; square++) {
+    const { cell, piece } = cells[square];
+    const occupant = board[square];
+    const white = occupant && sideOf(occupant) === "white";
+    const title = occupant ? (white ? "백 " : "흑 ") + pieceName[occupant.toUpperCase()] : "빈칸";
+    cell.classList.toggle("selected", square === selected);
+    cell.classList.toggle("target", targets.has(square));
+    cell.classList.toggle("capture", targets.has(square) && Boolean(occupant));
+    cell.classList.toggle("last", lastMove !== null && [lastMove.from, lastMove.to].includes(square));
+    cell.classList.toggle("check", square === checkedKing);
+    cell.setAttribute("aria-label", squareName(square) + " " + title + (targets.has(square) ? ", 이동 가능" : ""));
+    cell.setAttribute("aria-pressed", square === selected);
+    piece.classList.toggle("white", Boolean(white));
+    piece.textContent = occupant ? glyphs[occupant.toUpperCase()] : "";
+  }
+
+  boardView.classList.toggle("finished", phase === "win" || phase === "loss");
+  byId("remaining").textContent = whiteLeft;
+  byId("status-box").classList.toggle("win", phase === "win");
+  byId("status-box").classList.toggle("loss", phase === "loss");
+  if (byId("status").textContent !== status) byId("status").textContent = status;
+  if (byId("instruction").textContent !== instruction) byId("instruction").textContent = instruction;
+  byId("next").hidden = !(phase === "win" && puzzleIndex === 0);
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = byId("moves");
+  list.replaceChildren();
+  byId("empty-log").hidden = history.length > 0;
+  for (let i = 0; i < history.length; i++) {
+    const row = document.createElement("li");
+    for (const label of [i + 1 + ".", history[i]]) {
+      const text = document.createElement("span");
+      text.textContent = label;
+      row.append(text);
+    }
+    list.append(row);
+  }
+}
+
+function whiteTurn() {
+  phase = "white";
+  whiteMoves = legalMoves(board, "white");
+  playerMoves = [];
+  if (whiteMoves.length === 0) {
+    finish("loss", inCheck(board, "white") ? "흑의 체크메이트" : "스테일메이트", "다시 시작해서 다른 수를 찾아봐.");
+    return;
+  }
+  status = inCheck(board, "white") ? "백 차례 · 체크" : "백 차례";
+  instruction = "흑은 움직이지 않아. 백 기물을 골라 이동해.";
+  update();
+}
+
+function chooseSquare(square) {
+  if (phase !== "white") return;
+  const move = playerMoves.find(candidate => candidate.to === square);
+  if (move) {
+    playWhite(move);
+    return;
+  }
+  const piece = board[square];
+  if (piece && sideOf(piece) === "white") {
+    selected = selected === square ? null : square;
+    playerMoves = whiteMoves.filter(candidate => candidate.from === selected);
+    instruction = selected === null ? "백 기물을 고르고 이동할 칸을 눌러."
+      : playerMoves.length ? "표시된 칸 중 하나로 이동할 수 있어."
+      : "이 기물은 지금 움직일 수 없어.";
+  } else {
+    instruction = selected === null
+      ? "먼저 움직일 백 기물을 골라."
+      : "그 칸으로는 이동할 수 없어.";
+  }
+  update();
+}
+
+function record(move, nextSide, nextMoves) {
+  const moved = board[move.from].toUpperCase();
+  const separator = board[move.to] ? "×" : "–";
+  const promotion = move.promotion ? "=" + move.promotion.toUpperCase() : "";
+  board = afterMove(board, move);
+  lastMove = move;
+  const check = inCheck(board, nextSide) ? (nextMoves.length ? "+" : "#") : "";
+  history.push((moved === "P" ? "" : moved) + squareName(move.from)
+    + separator + squareName(move.to) + promotion + check);
+}
+
+function playWhite(move) {
+  selected = null;
+  playerMoves = [];
+  whiteLeft--;
+  const blackMoves = legalMoves(afterMove(board, move), "black");
+  record(move, "black", blackMoves);
+  if (blackMoves.length === 0) {
+    if (inCheck(board, "black")) {
+      finish("win", "체크메이트 성공!", "백 " + (puzzles[puzzleIndex].limit - whiteLeft) + "수로 해결했어.");
+    } else {
+      finish("loss", "스테일메이트", "체크가 아닌 상태에서 흑의 합법적인 수가 없어.");
+    }
+  } else if (whiteLeft === 0) {
+    const detail = inCheck(board, "black")
+      ? "체크는 했지만 흑이 피할 방법이 있어."
+      : "다시 시작해서 다른 수를 찾아봐.";
+    finish("loss", "백의 횟수를 다 썼어", detail);
+  } else {
+    whiteTurn();
+  }
+}
+
+function finish(result, title, detail) {
+  phase = result;
+  status = title;
+  instruction = detail;
+  update();
+}
+
+for (const tab of tabs) tab.addEventListener("click", () => start(Number(tab.dataset.puzzle)));
+byId("reset").addEventListener("click", () => start(puzzleIndex));
+byId("next").addEventListener("click", () => {
+  start(1);
+  tabs[1].focus();
+});
+start(0);
+</script>
+</body>
+</html>

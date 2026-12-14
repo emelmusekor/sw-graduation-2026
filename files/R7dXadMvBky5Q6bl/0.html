@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20×20 원소 노노그램</title>
+<style>
+:root{--paper:#f5f4ef;--ink:#20252a;--muted:#667078;--line:#aeb5b8;--accent:#314b5b;--select:#cfe3ff;--mark:#ffd6d6}
+*{box-sizing:border-box}
+body{font-family:"Noto Sans KR",Arial,sans-serif;background:var(--paper);color:var(--ink);text-align:center;margin:0;padding:20px 10px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:.02em;margin:0 0 7px;font-size:28px}
+.desc{color:var(--muted);margin:0 auto 22px;max-width:720px;font-size:14px;line-height:1.7}
+#game{display:inline-block;background:#faf9f5;border:1px solid var(--line);padding:10px;box-shadow:none}
+table{border-collapse:collapse;margin:auto}
+th,td{border:1px solid var(--line)}
+th{background:#e9e8e2;color:#374149;font-size:10px;font-weight:500;min-width:58px;height:58px;line-height:1.45}
+th.line-done{background:#d8eadc;color:#205d32;font-weight:700}
+th.line-done .done-mark{display:inline-block;color:#247a3b;font-weight:800}
+th .done-mark{display:none}
+.line-help{font-size:12px;color:#667078;margin-top:8px}
+td{width:48px;height:46px;background:#fbfaf7;color:var(--ink);cursor:pointer;user-select:none}
+td.selected{background:var(--select);color:#164a8a}
+td.marked{background:var(--mark);color:#a32626}
+td .sym{font-family:Georgia,"Times New Roman",serif;font-weight:bold;font-size:13px}
+td .num{font-size:7px;color:#70797e;margin-top:2px}
+td.selected .num{color:#245a9c}
+.controls{margin-top:16px}
+button{padding:9px 18px;margin:0 4px;border:1px solid #7d888e;border-radius:3px;background:#e9e8e2;color:#273138;font-size:14px;cursor:pointer}
+button:hover{background:#deded8}
+#check{background:#314b5b;color:#fff;border-color:#314b5b}
+#check:hover{background:#263d4a}
+#result{min-height:24px;margin-top:14px;font-size:14px;font-weight:500}
+.note{font-size:12px;color:#737b80;margin-top:11px}
+</style>
+</head>
+<body>
+<h1>20×20 원소 배열 분석 퍼즐</h1>
+<div class="desc">20×20 격자에서 작은 원자핵과 서로 다른 방향의 전자 고리 3개를 완성해 보세요. 각 행과 열의 숫자 힌트(예: 2 1 3)와 원자번호 합이 모두 일치해야 합니다.</div>
+<div id="game" style="max-width:100%;overflow:auto" oncontextmenu="return false;"></div>
+<div class="controls">
+  <button id="check">정답 확인</button>
+  <button id="reset">초기화</button>
+</div>
+<div id="result"></div>
+<div class="line-help">숫자는 왼쪽에서 오른쪽(행), 위에서 아래(열) 순서입니다. 숫자 사이의 공백은 비어 있는 칸이 있다는 뜻이며, 원자번호 합도 함께 표시됩니다.</div>
+<div class="note">완성 목표: 원자 모양　|　좌클릭: 파란색 선택　|　우클릭: 빨간색 X 표시　|　드래그: 연속 입력</div>
+
+<script>
+const N = 20;
+const elementList = [
+["H",1],["He",2],["Li",3],["Be",4],["B",5],["C",6],["N",7],["O",8],["F",9],["Ne",10],["Na",11],["Mg",12],["Al",13],["Si",14],["P",15],["S",16],["Cl",17],["Ar",18],["K",19],["Ca",20],["Sc",21],["Ti",22],["V",23],["Cr",24],["Mn",25],["Fe",26],["Co",27],["Ni",28],["Cu",29],["Zn",30],["Ga",31],["Ge",32],["As",33],["Se",34],["Br",35],["Kr",36],["Rb",37],["Sr",38],["Y",39],["Zr",40],["Nb",41],["Mo",42],["Tc",43],["Ru",44],["Rh",45],["Pd",46],["Ag",47],["Cd",48],["In",49],["Sn",50],["Sb",51],["Te",52],["I",53],["Xe",54],["Cs",55],["Ba",56],["La",57],["Ce",58],["Pr",59],["Nd",60],["Pm",61],["Sm",62],["Eu",63],["Gd",64],["Tb",65],["Dy",66],["Ho",67],["Er",68],["Tm",69],["Yb",70],["Lu",71],["Hf",72],["Ta",73],["W",74],["Re",75],["Os",76],["Ir",77],["Pt",78],["Au",79],["Hg",80],["Tl",81],["Pb",82],["Bi",83],["Po",84],["At",85],["Rn",86],["Fr",87],["Ra",88],["Ac",89],["Th",90],["Pa",91],["U",92],["Np",93],["Pu",94],["Am",95],["Cm",96],["Bk",97],["Cf",98],["Es",99],["Fm",100],["Md",101],["No",102],["Lr",103],["Rf",104],["Db",105],["Sg",106],["Bh",107],["Hs",108],["Mt",109],["Ds",110],["Rg",111],["Cn",112],["Nh",113],["Fl",114],["Mc",115],["Lv",116],["Ts",117],["Og",118]
+];
+const grid = Array.from({length:N},(_,r)=>Array.from({length:N},(_,c)=>elementList[(r*N+c)%elementList.length]));
+// Rasterize three rotated elliptical orbital rings and a small 2x2 nucleus.
+const solution = Array.from({length:N},()=>Array(N).fill(0));
+const cx=(N-1)/2, cy=(N-1)/2;
+for(let orbit=0;orbit<3;orbit++){
+  const angle=orbit*Math.PI/3;
+  for(let k=0;k<1600;k++){
+    const t=2*Math.PI*k/1600;
+    const u=8.4*Math.cos(t), v=3.15*Math.sin(t);
+    const x=cx+u*Math.cos(angle)-v*Math.sin(angle);
+    const y=cy+u*Math.sin(angle)+v*Math.cos(angle);
+    const rr=Math.round(y), cc=Math.round(x);
+    if(rr>=0&&rr<N&&cc>=0&&cc<N) solution[rr][cc]=1;
+  }
+}
+// Compact nucleus, centered on the orbital intersection.
+for(let r=9;r<=10;r++) for(let c=9;c<=10;c++) solution[r][c]=1;
+
+const rowTargets = solution.map((row,r)=>row.reduce((sum,on,c)=>sum+(on?grid[r][c][1]:0),0));
+const colTargets = Array.from({length:N},(_,c)=>solution.reduce((sum,row,r)=>sum+(row[c]?grid[r][c][1]:0),0));
+
+const state = Array.from({length:N},()=>Array(N).fill(0));
+const game = document.getElementById("game");
+
+function runClues(values){
+  const runs=[]; let current=0;
+  for(const value of values){
+    if(value){ current++; }
+    else if(current){ runs.push(current); current=0; }
+  }
+  if(current) runs.push(current);
+  return runs.length ? runs.join(" ") : "0";
+}
+
+function render(){
+ let h="<table><tr><th>행\\열</th>";
+ for(let c=0;c<N;c++){
+   const column=solution.map(row=>row[c]);
+   const count=column.reduce((total,on)=>total+on,0);
+   h+=`<th data-col-head="${c}">${c+1}열<br><strong>${runClues(column)}</strong><br>합 ${colTargets[c]}<br><span class="done-mark">✓ 완료</span></th>`;
+ }
+ h+="</tr>";
+ for(let r=0;r<N;r++){
+   const count=solution[r].reduce((total,on)=>total+on,0);
+   h+=`<tr><th data-row-head="${r}">${r+1}행<br><strong>${runClues(solution[r])}</strong><br>합 ${rowTargets[r]}<br><span class="done-mark">✓ 완료</span></th>`;
+   for(let c=0;c<N;c++){
+     const [sym,num]=grid[r][c], s=state[r][c];
+     const cls=s===1?"selected":s===2?"marked":"";
+     const mark=s===1?"●":s===2?"×":"?";
+     h+=`<td class="${cls}" data-r="${r}" data-c="${c}" onpointerdown="cellPointerDown(event,${r},${c})" onpointerenter="cellPointerEnter(event,${r},${c})" oncontextmenu="return false;"><div class="sym">${sym}</div><div class="num">원자번호 ${num}</div><div>${mark}</div></td>`;
+   }
+   h+="</tr>";
+ }
+ h+="</table>";
+ game.innerHTML=h;
+ updateLineStatus();
+}
+let dragMode = 0;
+let dragging = false;
+let lastCell = "";
+
+function applyCell(r,c,mode){
+  state[r][c] = state[r][c] === mode ? 0 : mode;
+  document.getElementById("result").textContent = "";
+}
+
+function cellPointerDown(event,r,c){
+  if(event.button !== 0 && event.button !== 2) return;
+  event.preventDefault();
+  dragging = true;
+  dragMode = event.button === 0 ? 1 : 2;
+  lastCell = `${r}-${c}`;
+  applyCell(r,c,dragMode);
+  render();
+}
+
+function cellPointerEnter(event,r,c){
+  if(!dragging || !dragMode) return;
+  const requiredButton = dragMode === 1 ? 1 : 2;
+  if((event.buttons & requiredButton) === 0) return;
+  const key = `${r}-${c}`;
+  if(key === lastCell) return;
+  lastCell = key;
+  event.preventDefault();
+  state[r][c] = dragMode;
+  document.getElementById("result").textContent = "";
+  const cell = game.querySelector(`td[data-r="${r}"][data-c="${c}"]`);
+  if(cell){
+    cell.className = dragMode === 1 ? "selected" : "marked";
+    const mark = cell.lastElementChild;
+    if(mark) mark.textContent = dragMode === 1 ? "●" : "×";
+  }
+  updateLineStatus();
+}
+
+function endPointer(){
+  dragging = false;
+  dragMode = 0;
+  lastCell = "";
+}
+
+window.addEventListener("pointerup",endPointer);
+window.addEventListener("pointercancel",endPointer);
+
+function updateLineStatus(){
+  for(let r=0;r<N;r++){
+    const sum=state[r].reduce((total,v,c)=>total+(v===1?grid[r][c][1]:0),0);
+    const count=state[r].filter(v=>v===1).length;
+    const targetCount=solution[r].reduce((total,on)=>total+on,0);
+    const head=game.querySelector(`[data-row-head="${r}"]`);
+    if(head) head.classList.toggle("line-done",sum===rowTargets[r] && count===targetCount);
+  }
+  for(let c=0;c<N;c++){
+    let sum=0,count=0;
+    for(let r=0;r<N;r++) if(state[r][c]===1){sum+=grid[r][c][1];count++;}
+    const targetCount=solution.reduce((total,row)=>total+row[c],0);
+    const head=game.querySelector(`[data-col-head="${c}"]`);
+    if(head) head.classList.toggle("line-done",sum===colTargets[c] && count===targetCount);
+  }
+}
+
+function check(){
+ let ok=true;
+ for(let r=0;r<N;r++){
+   let count=0,sum=0;
+   for(let c=0;c<N;c++) if(state[r][c]===1){count++;sum+=grid[r][c][1]}
+   if(sum!==rowTargets[r] || count!==solution[r].reduce((total,on)=>total+on,0)) ok=false;
+ }
+ for(let c=0;c<N;c++){
+   let count=0,sum=0;
+   for(let r=0;r<N;r++) if(state[r][c]===1){count++;sum+=grid[r][c][1]}
+   if(sum!==colTargets[c] || count!==solution.reduce((total,row)=>total+row[c],0)) ok=false;
+ }
+ const result=document.getElementById("result");
+ if(ok){
+   result.textContent="🎉 정답입니다! 원자 모양과 모든 행·열의 목표 칸 수·원자번호 합을 맞췄습니다!";
+   result.style.color="#72d6a0";
+ }else{
+   result.textContent="❌ 아직 정답이 아닙니다. 행·열의 목표 칸 수와 원자번호 합을 다시 확인하세요.";
+   result.style.color="#ff8f8f";
+ }
+}
+function resetGame(){
+ for(let r=0;r<N;r++) for(let c=0;c<N;c++) state[r][c]=0;
+ document.getElementById("result").textContent="";
+ render();
+}
+document.getElementById("check").onclick=check;
+document.getElementById("reset").onclick=resetGame;
+render();
+</script>
+</body>
+</html>

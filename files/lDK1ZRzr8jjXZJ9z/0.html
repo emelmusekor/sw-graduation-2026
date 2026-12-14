@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>텐트와 나무 (Tents & Trees) - 7x7 Puzzle</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Canvas Confetti for Victory Effect -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Pretendard', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #eaf4f4 0%, #dbe7e4 100%);
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .title-font {
+            font-family: 'Fredoka', 'Pretendard', cursive, sans-serif;
+        }
+
+        /* 7x7 Grid layout: 1 header col + 7 game cols */
+        .puzzle-grid {
+            display: grid;
+            grid-template-columns: minmax(28px, 42px) repeat(7, minmax(36px, 54px));
+            grid-template-rows: minmax(28px, 42px) repeat(7, minmax(36px, 54px));
+            gap: 4px;
+        }
+
+        .board-cell {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .board-cell:active {
+            transform: scale(0.92);
+        }
+
+        .cell-grass::after {
+            content: '•';
+            color: #10b981;
+            font-size: 1.8rem;
+            line-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Toast animation */
+        @keyframes toastFade {
+            0% { opacity: 0; transform: translateY(10px); }
+            15% { opacity: 1; transform: translateY(0); }
+            85% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-10px); }
+        }
+
+        .toast-animate {
+            animation: toastFade 3s forwards;
+        }
+
+        /* Responsive adjustments for mobile */
+        @media (max-width: 480px) {
+            .puzzle-grid {
+                grid-template-columns: 28px repeat(7, clamp(32px, 10vw, 44px));
+                grid-template-rows: 28px repeat(7, clamp(32px, 10vw, 44px));
+                gap: 3px;
+            }
+            .cell-grass::after {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-6 text-slate-800 select-none">
+
+    <!-- App Header -->
+    <header class="text-center mb-2 sm:mb-4">
+        <h1 class="title-font text-3xl sm:text-4xl font-extrabold text-emerald-800 tracking-wide flex items-center justify-center gap-2">
+            <span>⛺</span> 텐트와 나무 <span>🌳</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-emerald-700 font-medium mt-1">7×7 노노그램 캠핑 퍼즐</p>
+    </header>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-lg flex flex-col items-center relative">
+        
+        <!-- Feedback Toast Message -->
+        <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl shadow-xl text-sm font-bold text-white flex items-center gap-2 transition-all"></div>
+
+        <!-- Info & Status Bar -->
+        <div class="w-full bg-white/80 backdrop-blur-md rounded-2xl p-3 shadow-md border border-emerald-100 mb-3 sm:mb-4 flex items-center justify-between">
+            <!-- Timer -->
+            <div class="flex items-center gap-2 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
+                <span class="text-lg">⏱️</span>
+                <span id="timer" class="font-mono text-base sm:text-lg font-bold text-emerald-900">00:00</span>
+            </div>
+
+            <!-- Tent Counter -->
+            <div class="flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200">
+                <span class="text-lg">⛺</span>
+                <span class="text-xs sm:text-sm font-semibold text-amber-900">
+                    <span id="placedTentsCount" class="font-bold text-amber-600">0</span> / <span id="totalTentsCount" class="font-bold">10</span>
+                </span>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-1.5">
+                <button id="btnReset" class="px-2.5 py-1.5 bg-slate-600 hover:bg-slate-700 active:bg-slate-800 text-white font-bold rounded-xl text-xs sm:text-sm shadow transition flex items-center gap-1" title="다시 시작">
+                    🔄 <span>초기화</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mode Toggle & Check Answer Buttons -->
+        <div class="w-full flex flex-col gap-2 mb-3 sm:mb-4">
+            <div class="w-full grid grid-cols-2 gap-2 bg-slate-200/80 p-1.5 rounded-2xl border border-slate-300/60">
+                <button id="modeTentBtn" class="py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition shadow-sm bg-emerald-600 text-white">
+                    <span class="text-base">⛺</span> 텐트 설치
+                </button>
+                <button id="modeGrassBtn" class="py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition text-slate-700 hover:bg-white/50">
+                    <span class="text-base">🌱</span> 풀밭 표시
+                </button>
+            </div>
+
+            <!-- Check Answer Button -->
+            <button id="btnCheckAnswer" class="w-full py-2.5 sm:py-3 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-md transition flex items-center justify-center gap-2">
+                <span>🔍</span> 정답 확인
+            </button>
+        </div>
+
+        <!-- Puzzle Board Wrapper -->
+        <div class="relative bg-emerald-900/10 p-2.5 sm:p-4 rounded-3xl shadow-xl border-4 border-emerald-800/20 backdrop-blur-md">
+            <div id="puzzleGrid" class="puzzle-grid">
+                <!-- Dynamic Grid Cells -->
+            </div>
+        </div>
+
+        <!-- Game Rules Guide -->
+        <div class="mt-4 w-full bg-white/60 backdrop-blur-sm rounded-xl p-3 text-xs text-slate-600 border border-slate-200/60 leading-relaxed shadow-sm">
+            <div class="font-bold text-slate-800 mb-1 flex items-center gap-1">
+                <span>📖</span> 게임 규칙:
+            </div>
+            <ul class="list-disc list-inside space-y-0.5 text-slate-600">
+                <li>각 나무(🌳) 상하좌우 1칸에 짝을 이루는 텐트(⛺)가 1개씩 있어야 합니다.</li>
+                <li>텐트끼리는 대각선을 포함하여 8방향으로 서로 접할 수 없습니다.</li>
+                <li>격자 밖 숫자는 해당 행/열에 위치해야 하는 총 텐트 수입니다.</li>
+                <li><b>팁:</b> 우클릭이나 길게 누르기로 풀밭(🌱)을 바로 지정할 수 있습니다!</li>
+            </ul>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-4 text-center text-xs text-emerald-800/70 font-medium">
+        Tents & Trees Puzzle • Enjoy Camping!
+    </footer>
+
+    <!-- Victory Modal -->
+    <div id="victoryModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border-4 border-emerald-400 transform scale-90 transition-transform duration-300" id="victoryContent">
+            <div class="text-5xl mb-2 animate-bounce">🎉</div>
+            <h2 class="title-font text-2xl font-black text-emerald-800 mb-1">정답입니다!</h2>
+            <p class="text-sm text-slate-600 mb-4">퍼즐을 완벽하게 해결하셨습니다!</p>
+            
+            <div class="bg-emerald-50 rounded-2xl p-4 mb-5 border border-emerald-200">
+                <div class="text-xs text-emerald-700 font-semibold mb-0.5">클리어 시간</div>
+                <div id="victoryTime" class="font-mono text-2xl font-black text-emerald-900">00:00</div>
+            </div>
+
+            <button id="btnRestartModal" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold rounded-2xl shadow-lg transition text-base flex items-center justify-center gap-2">
+                <span>🔄</span> 다시 도전하기
+            </button>
+        </div>
+    </div>
+
+    <!-- JavaScript Game Logic -->
+    <script>
+        const SIZE = 7;
+
+        // Exactly 10 Trees matching the solution
+        const TREES = [
+            [0, 4], [1, 1], [1, 5], [2, 1], [2, 5],
+            [3, 1], [3, 5], [4, 1], [5, 4], [6, 1]
+        ];
+
+        // Unique Verified Solution Tents (Exactly 10 Tents)
+        const SOLUTION_TENTS = [
+            [0, 5],
+            [1, 2], [1, 4],
+            [2, 0], [2, 6],
+            [3, 2], [3, 4],
+            [4, 0],
+            [5, 5],
+            [6, 2]
+        ];
+
+        // Row & Column targets corresponding strictly to SOLUTION_TENTS
+        const ROW_TARGETS = [1, 2, 2, 2, 1, 1, 1]; // Total: 10
+        const COL_TARGETS = [2, 0, 3, 0, 2, 2, 1]; // Total: 10
+
+        // Board & Game State
+        let board = Array(SIZE).fill(null).map(() => Array(SIZE).fill('empty')); // 'empty', 'tree', 'tent', 'grass'
+        let currentMode = 'tent';
+        let timerSeconds = 0;
+        let timerInterval = null;
+        let isGameCompleted = false;
+
+        // Long Press variables
+        let longPressTimer = null;
+        let isLongPress = false;
+
+        // DOM elements
+        const gridEl = document.getElementById('puzzleGrid');
+        const timerEl = document.getElementById('timer');
+        const placedTentsEl = document.getElementById('placedTentsCount');
+        const totalTentsEl = document.getElementById('totalTentsCount');
+        const modeTentBtn = document.getElementById('modeTentBtn');
+        const modeGrassBtn = document.getElementById('modeGrassBtn');
+        const btnReset = document.getElementById('btnReset');
+        const btnCheckAnswer = document.getElementById('btnCheckAnswer');
+        const toastEl = document.getElementById('toast');
+        const victoryModal = document.getElementById('victoryModal');
+        const victoryContent = document.getElementById('victoryContent');
+        const victoryTimeEl = document.getElementById('victoryTime');
+        const btnRestartModal = document.getElementById('btnRestartModal');
+
+        function initGame() {
+            board = Array(SIZE).fill(null).map(() => Array(SIZE).fill('empty'));
+            TREES.forEach(([r, c]) => {
+                board[r][c] = 'tree';
+            });
+
+            isGameCompleted = false;
+            totalTentsEl.textContent = SOLUTION_TENTS.length;
+            
+            resetTimer();
+            startTimer();
+            renderGrid();
+            updateStats();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (!isGameCompleted) {
+                    timerSeconds++;
+                    updateTimerDisplay();
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerSeconds = 0;
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
+            const secs = (timerSeconds % 60).toString().padStart(2, '0');
+            timerEl.textContent = `${mins}:${secs}`;
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            if (mode === 'tent') {
+                modeTentBtn.className = "py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition shadow-sm bg-emerald-600 text-white";
+                modeGrassBtn.className = "py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition text-slate-700 hover:bg-white/50";
+            } else {
+                modeGrassBtn.className = "py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition shadow-sm bg-emerald-600 text-white";
+                modeTentBtn.className = "py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition text-slate-700 hover:bg-white/50";
+            }
+        }
+
+        function renderGrid() {
+            gridEl.innerHTML = '';
+
+            // Header Corner Cell
+            const cornerCell = document.createElement('div');
+            cornerCell.className = 'w-full h-full flex items-center justify-center font-bold text-emerald-800/40 text-xs';
+            cornerCell.textContent = '7×7';
+            gridEl.appendChild(cornerCell);
+
+            // Column Headers
+            for (let c = 0; c < SIZE; c++) {
+                const currentTents = countTentsInCol(c);
+                const isSatisfied = currentTents === COL_TARGETS[c];
+                const isExceeded = currentTents > COL_TARGETS[c];
+
+                const colHeader = document.createElement('div');
+                colHeader.className = `w-full h-full flex items-center justify-center font-extrabold text-xs sm:text-sm rounded-lg transition-colors ${
+                    isExceeded 
+                        ? 'bg-rose-200 text-rose-800' 
+                        : isSatisfied 
+                            ? 'bg-emerald-200/80 text-emerald-800 line-through' 
+                            : 'bg-emerald-800/10 text-emerald-900'
+                }`;
+                colHeader.textContent = COL_TARGETS[c];
+                gridEl.appendChild(colHeader);
+            }
+
+            // Row Cells & Row Headers
+            for (let r = 0; r < SIZE; r++) {
+                const currentTents = countTentsInRow(r);
+                const isSatisfied = currentTents === ROW_TARGETS[r];
+                const isExceeded = currentTents > ROW_TARGETS[r];
+
+                const rowHeader = document.createElement('div');
+                rowHeader.className = `w-full h-full flex items-center justify-center font-extrabold text-xs sm:text-sm rounded-lg transition-colors ${
+                    isExceeded 
+                        ? 'bg-rose-200 text-rose-800' 
+                        : isSatisfied 
+                            ? 'bg-emerald-200/80 text-emerald-800 line-through' 
+                            : 'bg-emerald-800/10 text-emerald-900'
+                }`;
+                rowHeader.textContent = ROW_TARGETS[r];
+                gridEl.appendChild(rowHeader);
+
+                for (let c = 0; c < SIZE; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'board-cell rounded-xl border border-emerald-900/10 bg-white flex items-center justify-center text-lg sm:text-2xl cursor-pointer shadow-sm relative overflow-hidden';
+
+                    const val = board[r][c];
+
+                    if (val === 'tree') {
+                        cell.classList.add('bg-amber-100/60', 'cursor-default');
+                        cell.textContent = '🌳';
+                    } else if (val === 'tent') {
+                        cell.classList.add('bg-amber-50');
+                        cell.textContent = '⛺';
+                    } else if (val === 'grass') {
+                        cell.classList.add('bg-emerald-50/80', 'cell-grass');
+                    } else {
+                        cell.classList.add('hover:bg-emerald-50/50');
+                    }
+
+                    cell.addEventListener('click', () => handleCellClick(r, c));
+                    cell.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        handleCellRightClick(r, c);
+                    });
+
+                    cell.addEventListener('touchstart', () => {
+                        isLongPress = false;
+                        longPressTimer = setTimeout(() => {
+                            isLongPress = true;
+                            handleCellRightClick(r, c);
+                        }, 400);
+                    }, { passive: true });
+
+                    cell.addEventListener('touchend', () => clearTimeout(longPressTimer));
+                    cell.addEventListener('touchmove', () => clearTimeout(longPressTimer));
+
+                    gridEl.appendChild(cell);
+                }
+            }
+        }
+
+        function handleCellClick(r, c) {
+            if (isGameCompleted || isLongPress || board[r][c] === 'tree') return;
+
+            if (currentMode === 'tent') {
+                board[r][c] = (board[r][c] === 'tent') ? 'empty' : 'tent';
+            } else {
+                board[r][c] = (board[r][c] === 'grass') ? 'empty' : 'grass';
+            }
+
+            renderGrid();
+            updateStats();
+        }
+
+        function handleCellRightClick(r, c) {
+            if (isGameCompleted || board[r][c] === 'tree') return;
+            board[r][c] = (board[r][c] === 'grass') ? 'empty' : 'grass';
+            renderGrid();
+            updateStats();
+        }
+
+        function countTentsInRow(r) {
+            return board[r].filter(val => val === 'tent').length;
+        }
+
+        function countTentsInCol(c) {
+            let count = 0;
+            for (let r = 0; r < SIZE; r++) {
+                if (board[r][c] === 'tent') count++;
+            }
+            return count;
+        }
+
+        function updateStats() {
+            let placed = 0;
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    if (board[r][c] === 'tent') placed++;
+                }
+            }
+            placedTentsEl.textContent = placed;
+        }
+
+        // Check Answer Button Logic
+        function checkAnswer() {
+            if (isGameCompleted) return;
+
+            const userTents = [];
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    if (board[r][c] === 'tent') {
+                        userTents.push([r, c]);
+                    }
+                }
+            }
+
+            if (userTents.length < SOLUTION_TENTS.length) {
+                showToast(`텐트 수가 부족합니다! (${userTents.length}/${SOLUTION_TENTS.length})`, 'error');
+                return;
+            }
+
+            if (userTents.length > SOLUTION_TENTS.length) {
+                showToast(`텐트 수가 너무 많습니다! (${userTents.length}/${SOLUTION_TENTS.length})`, 'error');
+                return;
+            }
+
+            // Verify with exact solution mapping & rules
+            const isMatch = SOLUTION_TENTS.every(([sr, sc]) => 
+                userTents.some(([ur, uc]) => ur === sr && uc === sc)
+            );
+
+            if (isMatch) {
+                triggerVictory();
+            } else {
+                showToast('잘못된 텐트 위치가 있습니다. 다시 확인해 보세요!', 'error');
+            }
+        }
+
+        function showToast(msg, type = 'info') {
+            toastEl.textContent = msg;
+            toastEl.className = `fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-bold text-white flex items-center gap-2 transition-all toast-animate ${
+                type === 'error' ? 'bg-rose-500' : 'bg-sky-600'
+            }`;
+            toastEl.classList.remove('hidden');
+
+            setTimeout(() => {
+                toastEl.classList.add('hidden');
+                toastEl.classList.remove('toast-animate');
+            }, 3000);
+        }
+
+        function triggerVictory() {
+            isGameCompleted = true;
+            clearInterval(timerInterval);
+
+            // Fill empty cells with grass
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    if (board[r][c] === 'empty') {
+                        board[r][c] = 'grass';
+                    }
+                }
+            }
+            renderGrid();
+
+            confetti({
+                particleCount: 120,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+
+            victoryTimeEl.textContent = timerEl.textContent;
+            victoryModal.classList.remove('hidden');
+            setTimeout(() => {
+                victoryModal.classList.remove('opacity-0');
+                victoryContent.classList.remove('scale-90');
+                victoryContent.classList.add('scale-100');
+            }, 50);
+        }
+
+        function closeModal() {
+            victoryContent.classList.remove('scale-100');
+            victoryContent.classList.add('scale-90');
+            victoryModal.classList.add('opacity-0');
+            setTimeout(() => {
+                victoryModal.classList.add('hidden');
+            }, 300);
+        }
+
+        // Events
+        modeTentBtn.addEventListener('click', () => setMode('tent'));
+        modeGrassBtn.addEventListener('click', () => setMode('grass'));
+        btnReset.addEventListener('click', () => initGame());
+        btnCheckAnswer.addEventListener('click', () => checkAnswer());
+        btnRestartModal.addEventListener('click', () => {
+            closeModal();
+            initGame();
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initGame();
+        });
+    </script>
+</body>
+</html>

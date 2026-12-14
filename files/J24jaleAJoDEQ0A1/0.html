@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8x8 파이프 연결 퍼즐 🚰</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background-color: #f0f9ff;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 16px;
+        }
+
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            border: 2px solid #bae6fd;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #e0f2fe;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+
+        .title {
+            font-size: 20px;
+            font-weight: 900;
+            color: #0c4a6e;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            color: #0284c7;
+            margin-top: 2px;
+            font-weight: 500;
+        }
+
+        .badge {
+            background-color: #fef08a;
+            color: #713f12;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 9999px;
+            display: inline-block;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .dash-card {
+            background-color: #f0f9ff;
+            border-radius: 14px;
+            padding: 10px;
+            border: 1px solid #bae6fd;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .dash-label {
+            font-size: 11px;
+            color: #0284c7;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .dash-value {
+            font-size: 18px;
+            font-weight: 800;
+            font-family: monospace;
+            color: #0c4a6e;
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .btn-submit {
+            flex: 1;
+            background-color: #0284c7;
+            color: white;
+            font-weight: 900;
+            padding: 12px;
+            border-radius: 14px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            transition: transform 0.1s, background-color 0.15s;
+            box-shadow: 0 4px 6px -1px rgba(2, 132, 199, 0.3);
+        }
+
+        .btn-submit:hover { background-color: #0369a1; }
+        .btn-submit:active { transform: scale(0.98); }
+
+        .btn-reset {
+            background-color: #fef08a;
+            color: #713f12;
+            font-weight: 800;
+            padding: 12px 16px;
+            border-radius: 14px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.15s;
+        }
+
+        .btn-reset:hover { background-color: #fde047; }
+
+        .banner {
+            margin-bottom: 16px;
+            padding: 12px;
+            border-radius: 14px;
+            text-align: center;
+            font-weight: 800;
+            font-size: 13px;
+        }
+
+        .banner.hidden { display: none; }
+        .banner.error { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .banner.success { background-color: #e0f2fe; color: #0c4a6e; border: 1px solid #7dd3fc; }
+
+        .board-container {
+            display: flex;
+            justify-content: center;
+            margin: 8px 0 16px 0;
+        }
+
+        #gridBoard {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 5px;
+            background-color: #bae6fd;
+            padding: 10px;
+            border-radius: 20px;
+            border: 4px solid #7dd3fc;
+            width: 100%;
+            max-width: 420px;
+            aspect-ratio: 1 / 1;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+        }
+
+        .pipe-cell {
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            border: 1px solid #e0f2fe;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pipe-cell:hover {
+            background-color: #f0f9ff;
+        }
+
+        .pipe-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .p-top, .p-right, .p-bottom, .p-left {
+            position: absolute;
+            background-color: #94a3b8;
+            transition: background-color 0.2s;
+        }
+
+        .pipe-cell.active .p-top,
+        .pipe-cell.active .p-right,
+        .pipe-cell.active .p-bottom,
+        .pipe-cell.active .p-left,
+        .pipe-cell.active .p-center {
+            background-color: #0284c7 !important;
+        }
+
+        .p-center {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #94a3b8;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 2px;
+            z-index: 1;
+            transition: background-color 0.2s;
+        }
+
+        .p-top { width: 10px; height: 50%; top: 0; left: 50%; transform: translateX(-50%); }
+        .p-right { width: 50%; height: 10px; top: 50%; right: 0; transform: translateY(-50%); }
+        .p-bottom { width: 10px; height: 50%; bottom: 0; left: 50%; transform: translateX(-50%); }
+        .p-left { width: 50%; height: 10px; top: 50%; left: 0; transform: translateY(-50%); }
+
+        .p-dead-cap {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background-color: #64748b;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+        }
+
+        .node-badge {
+            position: absolute;
+            font-size: 16px;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .rules-card {
+            margin-top: 16px;
+            background-color: #fefce8;
+            border: 2px solid #fef08a;
+            border-radius: 16px;
+            padding: 14px;
+            font-size: 12px;
+            color: #713f12;
+        }
+
+        .rules-card h3 {
+            font-size: 13px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .rules-card ul {
+            padding-left: 16px;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(12, 74, 110, 0.4);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 16px;
+        }
+
+        .modal-overlay.hidden { display: none; }
+
+        .modal-content {
+            background-color: white;
+            border-radius: 24px;
+            padding: 24px;
+            max-width: 340px;
+            width: 100%;
+            text-align: center;
+            border: 4px solid #fde047;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-icon {
+            width: 50px;
+            height: 50px;
+            background-color: #fef08a;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            margin: 0 auto 10px auto;
+        }
+
+        .btn-modal {
+            width: 100%;
+            background-color: #0284c7;
+            color: white;
+            font-weight: 800;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 14px;
+        }
+
+        @media (max-width: 480px) {
+            .container { padding: 12px; }
+            #gridBoard { gap: 4px; padding: 8px; }
+            .p-top, .p-right, .p-bottom, .p-left { width: 8px; height: 50%; }
+            .p-right, .p-left { height: 8px; width: 50%; }
+            .p-center { width: 8px; height: 8px; }
+            .p-dead-cap { width: 10px; height: 10px; }
+            .node-badge { font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div>
+                <div class="title">🚰 파이프 연결 퍼즐</div>
+                <div class="subtitle">파이프를 회전시켜 물길을 이어주세요!</div>
+            </div>
+            <div>
+                <span class="badge">8x8 퍼즐 🧩</span>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div class="dashboard">
+            <div class="dash-card">
+                <span class="dash-label">⏱️ 경과 시간</span>
+                <span id="timer" class="dash-value">00:00</span>
+            </div>
+            <div class="dash-card">
+                <span class="dash-label">🔄 회전 횟수</span>
+                <span id="moveCount" class="dash-value">0회</span>
+            </div>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="action-bar">
+            <button id="btnSubmit" class="btn-submit">✔ 정답 확인 (물 흘려보내기)</button>
+            <button id="btnReset" class="btn-reset">초기화</button>
+        </div>
+
+        <!-- Feedback Banner -->
+        <div id="feedbackBanner" class="banner hidden"></div>
+
+        <!-- Puzzle Grid -->
+        <div class="board-container">
+            <div id="gridBoard"></div>
+        </div>
+
+        <!-- Rules -->
+        <div class="rules-card">
+            <h3>📖 게임 규칙</h3>
+            <ul>
+                <li>칸을 클릭하면 파이프가 시계 방향으로 <strong>90도 회전</strong>합니다.</li>
+                <li><strong>출발점(🚰)</strong>부터 <strong>도착점(🏁)</strong>까지 물이 새지 않도록 완벽히 연결하세요.</li>
+                <li>8x8 크기의 유효한 정답이 보장된 단일 퍼즐입니다.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="winModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-icon">🎉</div>
+            <h2 style="font-size:20px; font-weight:900; margin-bottom:4px;">성공입니다!</h2>
+            <p style="font-size:12px; color:#64748b; margin-bottom:14px;">물이 도착점까지 완벽하게 흐릅니다.</p>
+            
+            <div style="background:#f0f9ff; padding:10px; border-radius:12px; border:1px solid #bae6fd;">
+                <span style="font-size:10px; color:#0284c7; font-weight:700; display:block; margin-bottom:2px;">총 소요 시간</span>
+                <span id="finalTime" style="font-size:22px; font-weight:900; color:#0c4a6e; font-family:monospace;">00:00</span>
+            </div>
+
+            <button id="btnModalRetry" class="btn-modal">다시 도전하기 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        // 8x8 고정 레이아웃 (64개 셀)
+        // 출발점 (0,0) -> 도착점 (7,7)까지 확실한 해결 경로 포함
+        const puzzleLayout = [
+            // Row 0
+            { type: 'START', isNode: 'start' }, // (0,0) [우]
+            { type: 'I' },                      // (0,1) [좌, 우]
+            { type: 'L' },                      // (0,2) [좌, 하]
+            { type: 'DEAD' },                   // (0,3)
+            { type: 'I' },                      // (0,4)
+            { type: 'T' },                      // (0,5)
+            { type: 'DEAD' },                   // (0,6)
+            { type: 'L' },                      // (0,7)
+
+            // Row 1
+            { type: 'L' },                      // (1,0)
+            { type: 'DEAD' },                   // (1,1)
+            { type: 'I' },                      // (1,2) [상, 하]
+            { type: 'L' },                      // (1,3)
+            { type: 'L' },                      // (1,4)
+            { type: 'I' },                      // (1,5)
+            { type: 'DEAD' },                   // (1,6)
+            { type: 'T' },                      // (1,7)
+
+            // Row 2
+            { type: 'DEAD' },                   // (2,0)
+            { type: 'L' },                      // (2,1)
+            { type: 'L' },                      // (2,2) [상, 우]
+            { type: 'I' },                      // (2,3) [좌, 우]
+            { type: 'L' },                      // (2,4) [좌, 하]
+            { type: 'DEAD' },                   // (2,5)
+            { type: 'I' },                      // (2,6)
+            { type: 'L' },                      // (2,7)
+
+            // Row 3
+            { type: 'L' },                      // (3,0)
+            { type: 'I' },                      // (3,1)
+            { type: 'DEAD' },                   // (3,2)
+            { type: 'T' },                      // (3,3)
+            { type: 'I' },                      // (3,4) [상, 하]
+            { type: 'L' },                      // (3,5)
+            { type: 'DEAD' },                   // (3,6)
+            { type: 'I' },                      // (3,7)
+
+            // Row 4
+            { type: 'I' },                      // (4,0)
+            { type: 'T' },                      // (4,1)
+            { type: 'L' },                      // (4,2)
+            { type: 'DEAD' },                   // (4,3)
+            { type: 'L' },                      // (4,4) [상, 우]
+            { type: 'I' },                      // (4,5) [좌, 우]
+            { type: 'L' },                      // (4,6) [좌, 하]
+            { type: 'DEAD' },                   // (4,7)
+
+            // Row 5
+            { type: 'T' },                      // (5,0)
+            { type: 'I' },                      // (5,1)
+            { type: 'DEAD' },                   // (5,2)
+            { type: 'L' },                      // (5,3)
+            { type: 'I' },                      // (5,4)
+            { type: 'T' },                      // (5,5)
+            { type: 'I' },                      // (5,6) [상, 하]
+            { type: 'L' },                      // (5,7)
+
+            // Row 6
+            { type: 'DEAD' },                   // (6,0)
+            { type: 'L' },                      // (6,1)
+            { type: 'L' },                      // (6,2)
+            { type: 'T' },                      // (6,3)
+            { type: 'DEAD' },                   // (6,4)
+            { type: 'L' },                      // (6,5)
+            { type: 'L' },                      // (6,6) [상, 우]
+            { type: 'I' },                      // (6,7) [좌] -> 도착점 연결
+
+            // Row 7
+            { type: 'L' },                      // (7,0)
+            { type: 'DEAD' },                   // (7,1)
+            { type: 'I' },                      // (7,2)
+            { type: 'L' },                      // (7,3)
+            { type: 'I' },                      // (7,4)
+            { type: 'DEAD' },                   // (7,5)
+            { type: 'I' },                      // (7,6)
+            { type: 'END', isNode: 'end' }      // (7,7) [좌]
+        ];
+
+        const PIPE_CONNECTIONS = {
+            'START': [1],        // 우 (시작점)
+            'END': [3],          // 좌 (도착점)
+            'I': [0, 2],         // 상, 하
+            'L': [0, 1],         // 상, 우
+            'T': [0, 1, 3],      // 상, 우, 좌
+            'DEAD': [0]          // 상
+        };
+
+        let currentRotations = [];
+        let moves = 0;
+        let timerInterval = null;
+        let secondsElapsed = 0;
+        let isFinished = false;
+
+        function initGame() {
+            moves = 0;
+            isFinished = false;
+            document.getElementById('moveCount').textContent = '0회';
+            
+            // 무작위 초기 회전각 설정 (0~3)
+            currentRotations = puzzleLayout.map(() => Math.floor(Math.random() * 4));
+            
+            hideFeedback();
+            document.getElementById('winModal').classList.add('hidden');
+
+            resetTimer();
+            startTimer();
+            renderBoard();
+        }
+
+        function getOpenDirections(type, rotation) {
+            const base = PIPE_CONNECTIONS[type];
+            return base.map(dir => (dir + rotation) % 4);
+        }
+
+        function renderBoard() {
+            const gridBoard = document.getElementById('gridBoard');
+            if (!gridBoard) return;
+            gridBoard.innerHTML = '';
+
+            puzzleLayout.forEach((cell, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'pipe-cell';
+                
+                const rot = currentRotations[idx];
+
+                const inner = document.createElement('div');
+                inner.className = 'pipe-inner';
+                inner.style.transform = `rotate(${rot * 90}deg)`;
+
+                const center = document.createElement('div');
+                center.className = 'p-center';
+                inner.appendChild(center);
+
+                const baseDirs = PIPE_CONNECTIONS[cell.type];
+                if (baseDirs.includes(0)) inner.appendChild(createPipePart('p-top'));
+                if (baseDirs.includes(1)) inner.appendChild(createPipePart('p-right'));
+                if (baseDirs.includes(2)) inner.appendChild(createPipePart('p-bottom'));
+                if (baseDirs.includes(3)) inner.appendChild(createPipePart('p-left'));
+
+                if (cell.type === 'DEAD') {
+                    const cap = document.createElement('div');
+                    cap.className = 'p-dead-cap';
+                    inner.appendChild(cap);
+                }
+
+                btn.appendChild(inner);
+
+                if (cell.isNode === 'start') {
+                    const icon = document.createElement('span');
+                    icon.className = 'node-badge';
+                    icon.textContent = '🚰';
+                    btn.appendChild(icon);
+                } else if (cell.isNode === 'end') {
+                    const icon = document.createElement('span');
+                    icon.className = 'node-badge';
+                    icon.textContent = '🏁';
+                    btn.appendChild(icon);
+                }
+
+                btn.addEventListener('click', () => handleCellClick(idx));
+                gridBoard.appendChild(btn);
+            });
+        }
+
+        function createPipePart(className) {
+            const div = document.createElement('div');
+            div.className = className;
+            return div;
+        }
+
+        function handleCellClick(index) {
+            if (isFinished) return;
+
+            hideFeedback();
+            currentRotations[index] = (currentRotations[index] + 1) % 4;
+            moves++;
+            document.getElementById('moveCount').textContent = `${moves}회`;
+
+            renderBoard();
+        }
+
+        function checkSolution() {
+            const size = 8;
+            const visited = Array(64).fill(false);
+            const activePipes = Array(64).fill(false);
+            const queue = [0];
+            visited[0] = true;
+
+            const OPPOSITE = { 0: 2, 1: 3, 2: 0, 3: 1 };
+            let reachedEnd = false;
+
+            while (queue.length > 0) {
+                const curr = queue.shift();
+                activePipes[curr] = true;
+
+                if (curr === 63) reachedEnd = true;
+
+                const r = Math.floor(curr / size);
+                const c = curr % size;
+                const currOpens = getOpenDirections(puzzleLayout[curr].type, currentRotations[curr]);
+
+                for (let dir of currOpens) {
+                    const nr = r + (dir === 2 ? 1 : dir === 0 ? -1 : 0);
+                    const nc = c + (dir === 1 ? 1 : dir === 3 ? -1 : 0);
+
+                    if (nr >= 0 && nr < size && nc >= 0 && nc < size) {
+                        const nextIdx = nr * size + nc;
+                        const nextOpens = getOpenDirections(puzzleLayout[nextIdx].type, currentRotations[nextIdx]);
+
+                        if (nextOpens.includes(OPPOSITE[dir])) {
+                            if (!visited[nextIdx]) {
+                                visited[nextIdx] = true;
+                                queue.push(nextIdx);
+                            }
+                        }
+                    }
+                }
+            }
+
+            const cells = document.querySelectorAll('.pipe-cell');
+            activePipes.forEach((isActive, i) => {
+                if (isActive) cells[i].classList.add('active');
+                else cells[i].classList.remove('active');
+            });
+
+            return reachedEnd;
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                const timerDisplay = document.getElementById('timer');
+                if (timerDisplay) timerDisplay.textContent = formatTime(secondsElapsed);
+            }, 1000);
+        }
+
+        function stopTimer() { clearInterval(timerInterval); }
+
+        function resetTimer() {
+            stopTimer();
+            secondsElapsed = 0;
+            const timerDisplay = document.getElementById('timer');
+            if (timerDisplay) timerDisplay.textContent = '00:00';
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function formatTimeKorean(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return m > 0 ? `${m}분 ${s}초` : `${s}초`;
+        }
+
+        function showFeedback(msg, isSuccess = false) {
+            const banner = document.getElementById('feedbackBanner');
+            if (!banner) return;
+            banner.className = `banner ${isSuccess ? 'success' : 'error'}`;
+            banner.textContent = msg;
+        }
+
+        function hideFeedback() {
+            const banner = document.getElementById('feedbackBanner');
+            if (banner) banner.className = 'banner hidden';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('btnSubmit').addEventListener('click', () => {
+                if (isFinished) return;
+
+                const success = checkSolution();
+
+                if (success) {
+                    isFinished = true;
+                    stopTimer();
+                    const timeString = formatTimeKorean(secondsElapsed);
+                    showFeedback(`축하합니다! 🚰 물길이 완벽하게 연결되었습니다!`, true);
+
+                    document.getElementById('finalTime').textContent = timeString;
+                    setTimeout(() => {
+                        document.getElementById('winModal').classList.remove('hidden');
+                    }, 400);
+                } else {
+                    showFeedback('물이 어디선가 막히거나 연결되지 않았습니다! 다시 확인해보세요. ❌', false);
+                }
+            });
+
+            document.getElementById('btnReset').addEventListener('click', initGame);
+            document.getElementById('btnModalRetry').addEventListener('click', initGame);
+
+            initGame();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>텐트와 늑대 · 15×15</title>
+<style>
+:root {
+  --bg:#eef4ea; --card:#fff; --line:#b8c7b0; --grass:#dcecc9;
+  --wolf:#e1e5ea; --tent:#cfe3ff; --bad:#ffdcdc; --accent:#2d6a4f;
+  --text:#18221d; --muted:#617067;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:24px auto;padding:0 14px}
+.card{background:var(--card);padding:22px;border-radius:22px;box-shadow:0 12px 30px rgba(20,40,25,.08)}
+h1{margin:0 0 5px;font-size:30px}
+.sub{margin:0 0 18px;color:var(--muted)}
+.info{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.badge{background:#f1f5f0;padding:9px 12px;border-radius:12px;font-weight:800}
+.badge strong{color:var(--accent)}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:15px}
+button{border:0;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:800;cursor:pointer}
+.primary{background:var(--accent);color:#fff} .secondary{background:#edf2ee;color:#24352b}
+.board-wrap{overflow:auto;padding-bottom:4px}
+.board{display:grid;grid-template-columns:repeat(15,38px);grid-template-rows:repeat(15,38px);gap:2px;background:#aebda6;padding:2px;width:max-content;border-radius:10px}
+.cell{width:38px;height:38px;border:1px solid #b7c8af;background:var(--grass);display:flex;align-items:center;justify-content:center;border-radius:5px;font-size:21px;cursor:pointer;user-select:none}
+.cell:hover{filter:brightness(.98)}
+.cell.wolf{background:var(--wolf);cursor:default}
+.cell.tent{background:var(--tent)}
+.cell.bad{background:var(--bad)}
+.help{margin-top:16px;background:#f5f8f4;border-radius:14px;padding:14px 16px;line-height:1.6}
+.status{font-weight:900;margin-left:auto}
+.legend{margin-top:13px;color:var(--muted);font-size:14px;display:flex;gap:14px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>🏕️ 텐트와 늑대</h1>
+    <p class="sub">15×15 숲에 <b>15개</b>의 텐트를 안전하게 설치하세요.</p>
+
+    <div class="info">
+      <div class="badge">목표 텐트: <strong>15개</strong></div>
+      <div class="badge">현재 설치: <strong id="count">0</strong>개</div>
+      <div class="badge">남은 개수: <strong id="remain">15</strong>개</div>
+    </div>
+
+    <div class="toolbar">
+      <button class="primary" id="check">정답 확인</button>
+      <button class="secondary" id="reset">초기화</button>
+      <span class="status" id="status">텐트를 설치하세요.</span>
+    </div>
+
+    <div class="board-wrap"><div class="board" id="board"></div></div>
+
+    <div class="legend">
+      <span>🐺 늑대</span>
+      <span>🏕️ 텐트</span>
+      <span>🔴 붉은색 = 규칙 위반</span>
+    </div>
+
+    <div class="help">
+      <b>규칙</b><br>
+      ① 텐트는 늑대 칸에 설치할 수 없습니다.<br>
+      ② 늑대와 <b>가로·세로·대각선으로 2칸 이내</b>인 칸에는 설치할 수 없습니다.<br>
+      ③ 텐트끼리는 <b>상하좌우 + 대각선</b>으로 이웃할 수 없습니다.<br>
+      ④ 안전한 텐트를 정확히 <b>15개</b> 설치하면 성공입니다.
+    </div>
+  </div>
+</div>
+
+<script>
+const N=15;
+const TARGET=15;
+const wolves=[[2,2],[2,10],[4,6],[5,14],[7,3],[8,12],[10,7],[12,2],[13,10],[15,14]];
+const tents=new Set();
+
+function key(r,c){ return r+','+c; }
+function isWolf(r,c){ return wolves.some(w=>w[0]===r && w[1]===c); }
+function nearWolf(r,c){ return wolves.some(w=>Math.max(Math.abs(r-w[0]),Math.abs(c-w[1]))<=2); }
+
+function conflicts(r,c) {
+  const reasons=[];
+  if(isWolf(r,c)) reasons.push('늑대 칸');
+  if(nearWolf(r,c)) reasons.push('늑대와 2칸 이내');
+
+  for(const k of tents) {
+    const [rr,cc]=k.split(',').map(Number);
+    if(rr===r && cc===c) continue;
+    if(Math.max(Math.abs(r-rr),Math.abs(c-cc))===1) {
+      reasons.push('다른 텐트와 인접');
+      break;
+    }
+  }
+  return reasons;
+}
+
+function render() {
+  const board=document.getElementById('board');
+  board.innerHTML='';
+
+  for(let r=1;r<=N;r++) {
+    for(let c=1;c<=N;c++) {
+      const el=document.createElement('div');
+      el.className='cell';
+      const k=key(r,c);
+
+      if(isWolf(r,c)) {
+        el.classList.add('wolf');
+        el.textContent='🐺';
+      } else {
+        if(tents.has(k)) {
+          el.classList.add('tent');
+          if(conflicts(r,c).length) el.classList.add('bad');
+          el.textContent='🏕️';
+        }
+        el.onclick=()=>toggle(r,c);
+      }
+
+      board.appendChild(el);
+    }
+  }
+
+  document.getElementById('count').textContent=tents.size;
+  document.getElementById('remain').textContent=Math.max(0,TARGET-tents.size);
+
+  let bad=0;
+  for(const k of tents) {
+    const [r,c]=k.split(',').map(Number);
+    if(conflicts(r,c).length) bad++;
+  }
+
+  const status=document.getElementById('status');
+  if(bad) {
+    status.textContent='⚠️ 규칙 위반 '+bad+'개';
+    status.style.color='#b42318';
+  } else if(tents.size===TARGET) {
+    status.textContent='🎯 목표 개수 달성';
+    status.style.color='var(--accent)';
+  } else {
+    status.textContent='배치 중…';
+    status.style.color='#59695f';
+  }
+}
+
+function toggle(r,c) {
+  if(isWolf(r,c)) return;
+  const k=key(r,c);
+
+  if(tents.has(k)) {
+    tents.delete(k);
+  } else {
+    if(tents.size>=TARGET) {
+      alert('목표 텐트 수는 '+TARGET+'개입니다.');
+      return;
+    }
+    tents.add(k);
+  }
+  render();
+}
+
+document.getElementById('reset').onclick=()=>{ tents.clear(); render(); };
+
+document.getElementById('check').onclick=()=>{
+  let bad=[];
+
+  for(const k of tents) {
+    const [r,c]=k.split(',').map(Number);
+    const reasons=conflicts(r,c);
+    if(reasons.length) bad.push((r)+'행 '+(c)+'열: '+reasons.join(', '));
+  }
+
+  if(bad.length) {
+    alert('아직 안전하지 않은 텐트가 있습니다.\n\n'+bad.slice(0,10).join('\n'));
+    return;
+  }
+
+  if(tents.size!==TARGET) {
+    alert('안전한 텐트는 현재 '+tents.size+'개입니다.\n정확히 '+TARGET+'개가 필요합니다.');
+    return;
+  }
+
+  document.getElementById('status').textContent='🎉 성공!';
+  document.getElementById('status').style.color='var(--accent)';
+  alert('🎉 성공! 안전한 텐트 '+TARGET+'개를 모두 설치했습니다!');
+};
+
+render();
+</script>
+</body>
+</html>

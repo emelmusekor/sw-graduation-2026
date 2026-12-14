@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>랜덤 한글 2글자 생성기</title>
+<style>
+body{margin:0;font-family:Arial,"Noto Sans KR",sans-serif;background:#f5f7fb;display:flex;align-items:center;justify-content:center;min-height:100vh}
+.card{width:min(560px,90vw);background:#fff;border-radius:20px;padding:32px;box-shadow:0 10px 30px rgba(0,0,0,.1);text-align:center}
+h1{margin:0 0 12px;font-size:28px}
+.desc{color:#555;line-height:1.6;margin-bottom:20px}
+#result{font-size:64px;font-weight:700;letter-spacing:4px;margin:20px 0;min-height:78px}
+.buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{border:0;border-radius:14px;padding:13px 20px;font-size:17px;font-weight:700;cursor:pointer;background:#111827;color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.stats{margin-top:22px;line-height:1.8;font-size:15px}
+.small{margin-top:16px;font-size:13px;color:#777;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>랜덤 한글 2글자 생성기</h1>
+<div class="desc">각 자리에서 <b>가</b>와 <b>자</b>가 나올 확률은 각각 1 / 10<sup>40</sup></div>
+<div id="result">?</div>
+
+<div class="buttons">
+<button id="once">한 번 생성</button>
+<button id="start">오토 시작</button>
+<button id="stop" disabled>정지</button>
+</div>
+
+<div class="stats">
+오토 생성 횟수: <b id="count">0</b><br>
+상태: <b id="status">정지</b>
+</div>
+
+<div class="small">
+오토 시작을 누르면 브라우저가 가능한 범위에서 계속 생성합니다.<br>
+가 또는 자가 나오면 자동으로 멈춥니다.
+</div>
+</div>
+
+<script>
+const LIMIT = 10n ** 40n;
+let running = false;
+let total = 0;
+
+function randomBigInt(maxExclusive){
+  const bits=maxExclusive.toString(2).length;
+  const bytes=Math.ceil(bits/8);
+  while(true){
+    const a=new Uint8Array(bytes);
+    crypto.getRandomValues(a);
+    let n=0n;
+    for(const b of a)n=(n<<8n)+BigInt(b);
+    if(n<maxExclusive)return n;
+  }
+}
+
+function randomHangul(){
+  while(true){
+    const a=new Uint32Array(1);
+    crypto.getRandomValues(a);
+    const code=0xAC00+(a[0]%(0xD7A3-0xAC00+1));
+    const ch=String.fromCharCode(code);
+    if(ch!=="가"&&ch!=="자")return ch;
+  }
+}
+
+function makeChar(){
+  const n=randomBigInt(LIMIT);
+  if(n===0n)return "가";
+  if(n===1n)return "자";
+  return randomHangul();
+}
+
+function generate(){
+  const s=makeChar()+makeChar();
+  document.getElementById("result").textContent=s;
+  return s;
+}
+
+document.getElementById("once").onclick=generate;
+
+document.getElementById("start").onclick=()=>{
+  if(running)return;
+  running=true;
+  total=0;
+  document.getElementById("count").textContent="0";
+  document.getElementById("status").textContent="실행 중";
+  document.getElementById("start").disabled=true;
+  document.getElementById("stop").disabled=false;
+
+  function batch(){
+    if(!running)return;
+    for(let i=0;i<1000;i++){
+      const s=generate();
+      total++;
+      if(s.includes("가")||s.includes("자")){
+        running=false;
+        document.getElementById("status").textContent="가/자 발견!";
+        break;
+      }
+    }
+    document.getElementById("count").textContent=total.toLocaleString();
+    if(running)setTimeout(batch,0);
+    else{
+      document.getElementById("start").disabled=false;
+      document.getElementById("stop").disabled=true;
+    }
+  }
+  batch();
+};
+
+document.getElementById("stop").onclick=()=>{
+  running=false;
+  document.getElementById("status").textContent="정지";
+  document.getElementById("start").disabled=false;
+  document.getElementById("stop").disabled=true;
+};
+
+generate();
+</script>
+</body>
+</html>

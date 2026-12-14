@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COLLATZ DASH — 리듬 챌린지</title>
+<style>
+:root{--bg:#080b18;--panel:#11172b;--cyan:#5df4ff;--pink:#ff4f9a;--yellow:#ffe66d;--white:#f4f7ff;--muted:#98a5c7;--green:#6cffad;--red:#ff667c}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#26356c 0%,#10162c 40%,var(--bg) 75%);color:var(--white);font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;display:flex;justify-content:center;padding:22px}
+.app{width:min(100%,920px)}
+header{text-align:center;margin:8px 0 20px}
+.kicker{color:var(--cyan);letter-spacing:.32em;font-size:12px;font-weight:900}
+h1{font-size:clamp(30px,6vw,52px);line-height:1;margin:10px 0;text-shadow:0 0 24px #5df4ff55;letter-spacing:.04em}
+.subtitle{color:var(--muted);font-size:14px}
+.panel{background:linear-gradient(145deg,#151d37ef,#0d1225f5);border:1px solid #35436a;border-radius:20px;padding:20px;box-shadow:0 18px 60px #0005}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{flex:1;min-width:220px}
+label{display:block;color:var(--muted);font-size:13px;margin:0 0 8px}
+input{width:100%;background:#080d1e;border:1px solid #43517b;border-radius:12px;padding:14px;color:white;font-size:20px;font-weight:800;outline:none}
+input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #5df4ff20}
+button{border:0;border-radius:12px;padding:14px 20px;font-size:15px;font-weight:900;cursor:pointer;transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.1)}button:active{transform:scale(.98)}
+.primary{background:var(--cyan);color:#07111b}.secondary{background:#273252;color:white;border:1px solid #4c5b85}
+.rules{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:12px}
+.pill{background:#202a49;border:1px solid #35436a;padding:6px 10px;border-radius:99px}
+.note{color:#bac5e2;font-size:12px;line-height:1.6;margin-top:12px}
+.game{margin-top:16px;display:none}
+.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat{background:#090f21;border:1px solid #273656;border-radius:13px;padding:12px;text-align:center;min-width:0}
+.stat small{display:block;color:var(--muted);font-size:11px;letter-spacing:.1em}.stat strong{display:block;font-size:clamp(20px,4vw,29px);margin-top:3px;overflow-wrap:anywhere}
+.arena{position:relative;overflow:hidden;min-height:330px;border-radius:16px;border:1px solid #36466f;background:linear-gradient(180deg,#121c3c,#090e20);padding:18px}
+.arena:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#3c5b9630 1px,transparent 1px),linear-gradient(90deg,#3c5b9630 1px,transparent 1px);background-size:30px 30px;transform:perspective(300px) rotateX(12deg) scale(1.3);transform-origin:bottom;pointer-events:none}
+.arena-inner{position:relative;z-index:1}
+.statusline{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;flex-wrap:wrap}
+.beat-title{text-align:center;font-size:12px;color:var(--cyan);letter-spacing:.22em;margin-top:18px}
+.target{display:flex;justify-content:center;align-items:center;min-height:95px;font-size:clamp(30px,7vw,58px);font-weight:1000;letter-spacing:.02em;text-shadow:0 0 20px #5df4ff55;overflow-wrap:anywhere;text-align:center;line-height:1.15}
+.target.pulse{animation:pulse .16s ease-out}
+@keyframes pulse{50%{transform:scale(1.045);color:var(--yellow)}}
+.equation{text-align:center;color:#c6d3f5;font-size:13px;min-height:22px;overflow-wrap:anywhere}
+.timer-wrap{height:8px;border-radius:99px;background:#202b4a;overflow:hidden;margin:14px 0 7px}
+.timer-bar{height:100%;width:100%;background:linear-gradient(90deg,var(--green),var(--yellow),var(--pink));transform-origin:left}
+.timer-caption{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+.progress-wrap{height:9px;border-radius:99px;background:#202b4a;overflow:hidden;margin:13px 0 8px}
+.progress{height:100%;width:0%;background:linear-gradient(90deg,var(--cyan),var(--pink));transition:width .08s}
+.progress-label{display:flex;justify-content:space-between;color:#bdc9e8;font-size:12px;gap:8px;overflow-wrap:anywhere}
+.lane{display:flex;justify-content:center;align-items:center;gap:7px;min-height:30px;flex-wrap:wrap;margin-top:10px}
+.dot{width:9px;height:9px;border-radius:50%;background:#344365;border:1px solid #50618a}
+.dot.done{background:var(--green);box-shadow:0 0 10px #6cffad88}
+.dot.current{background:var(--yellow);box-shadow:0 0 12px #ffe66d99;transform:scale(1.25)}
+.actionbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.actionbar button{flex:1}
+.tap{background:linear-gradient(100deg,var(--pink),#ff875e);color:#1b0812;font-size:19px;min-height:64px;touch-action:manipulation}
+.feedback{min-height:25px;text-align:center;font-weight:800;color:var(--yellow);margin-top:10px;font-size:14px}
+.log{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.8;max-height:100px;overflow:auto;overflow-wrap:anywhere}
+.result{display:none;margin-top:16px;text-align:center}
+.result h2{font-size:28px;margin:4px 0 8px}
+.result p{color:var(--muted);line-height:1.7}
+.result-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@media(max-width:520px){body{padding:12px}.panel{padding:14px}.hud{gap:6px}.stat{padding:9px 4px}.arena{padding:12px;min-height:300px}.controls button{width:100%}.target{font-size:clamp(28px,8vw,44px)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="kicker">MATH × RHYTHM</div>
+  <h1>COLLATZ <span style="color:var(--cyan)">DASH</span></h1>
+  <div class="subtitle">계산 결과가 곧 입력 목표! 매 단계마다 5초 안에 클리어하라.</div>
+</header>
+<section class="panel">
+  <div class="controls">
+    <div class="field">
+      <label for="startNum">시작 숫자 (1 ~ 100,000,000)</label>
+      <input id="startNum" type="number" min="1" max="100000000" step="1" value="6" inputmode="numeric">
+    </div>
+    <button class="primary" id="startBtn">챌린지 시작 ↗</button>
+  </div>
+  <div class="rules">
+    <span class="pill">짝수 → ÷ 2</span><span class="pill">홀수 → × 3 + 1</span>
+    <span class="pill">계산 결과 숫자만큼 입력</span>
+    <span class="pill">결과 하나당 제한 시간 5초</span>
+  </div>
+  <div class="note">예: 계산 결과가 54라면 5초 안에 54번 입력! 성공하면 다음 콜라츠 계산 결과로 넘어가고, 타이머도 새로 5초가 주어집니다. 키보드의 아무 키나 누르거나 화면의 TAP 버튼을 클릭하세요.</div>
+</section>
+
+<section class="panel game" id="game">
+  <div class="hud">
+    <div class="stat"><small>이번 단계 남은 시간</small><strong id="time">5.00s</strong></div>
+    <div class="stat"><small>이번 결과 입력</small><strong><span id="hits">0</span>/<span id="goal">0</span></strong></div>
+    <div class="stat"><small>콜라츠 단계</small><strong id="stage">1/1</strong></div>
+  </div>
+  <div class="arena">
+    <div class="arena-inner">
+      <div class="statusline"><span id="status">시작 준비</span><span id="stageSmall">CALCULATION 1</span></div>
+      <div class="beat-title">CALCULATION RESULT = TAP TARGET</div>
+      <div class="target" id="target">READY?</div>
+      <div class="equation" id="equation">계산 결과 숫자만큼 입력하세요.</div>
+      <div class="timer-wrap"><div class="timer-bar" id="timerBar"></div></div>
+      <div class="timer-caption"><span>5.00초</span><span>0초</span></div>
+      <div class="progress-wrap"><div class="progress" id="progress"></div></div>
+      <div class="progress-label"><span>이번 결과 입력 진행도</span><span id="progressText">0%</span></div>
+      <div class="lane" id="lane"></div>
+      <div class="feedback" id="feedback">챌린지 시작을 눌러!</div>
+    </div>
+  </div>
+  <div class="actionbar">
+    <button class="tap" id="tapBtn">TAP! <span style="font-size:13px">(아무 키)</span></button>
+    <button class="secondary" id="retryBtn">현재 결과 재도전</button>
+    <button class="secondary" id="restartBtn">처음부터</button>
+  </div>
+  <div class="log" id="log"></div>
+</section>
+
+<section class="panel result" id="result">
+  <h2 id="resultTitle">CLEAR!</h2>
+  <p id="resultText"></p>
+  <div class="result-actions">
+    <button class="primary" id="resultRetry">현재 결과 재도전</button>
+    <button class="secondary" id="resultRestart">처음부터 다시</button>
+  </div>
+</section>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const LIMIT = 100000000;
+const STAGE_MS = 5000;
+let sequence = [], stageIndex = 1, hits = 0n, goal = 0n;
+let timer = null, startAt = 0, active = false, finished = true;
+let bestElapsed = 0;
+
+function formatInt(value) {
+  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+function collatz(n) {
+  let x = BigInt(n);
+  const seq = [x.toString()];
+  while (x !== 1n && seq.length < 1000000) {
+    x = (x % 2n === 0n) ? x / 2n : x * 3n + 1n;
+    seq.push(x.toString());
+  }
+  if (x !== 1n) throw new Error("계산 단계가 너무 많습니다.");
+  return seq;
+}
+function currentEquation(index) {
+  const previous = BigInt(sequence[index - 1]);
+  const current = BigInt(sequence[index]);
+  return previous % 2n === 0n
+    ? `${formatInt(previous)} ÷ 2 = ${formatInt(current)}`
+    : `${formatInt(previous)} × 3 + 1 = ${formatInt(current)}`;
+}
+function prepare() {
+  const raw = $("startNum").value.trim();
+  const n = Number(raw);
+  if (!raw || !Number.isSafeInteger(n) || n < 1 || n > LIMIT) {
+    alert("1부터 100,000,000 사이의 정수를 입력해 주세요.");
+    $("startNum").focus();
+    return false;
+  }
+  try { sequence = collatz(n); }
+  catch (error) { alert(error.message); return false; }
+  clearInterval(timer);
+  $("game").style.display = "block";
+  $("result").style.display = "none";
+  stageIndex = 1;
+  hits = 0n;
+  active = false;
+  finished = true;
+  $("log").textContent = "콜라츠 수열: " + sequence.map(formatInt).join(" → ");
+  $("game").scrollIntoView({behavior:"smooth", block:"nearest"});
+  if (sequence.length === 1) {
+    $("status").textContent = "이미 1에 도착!";
+    $("stageSmall").textContent = "COMPLETE";
+    $("target").textContent = "1";
+    $("equation").textContent = "시작 숫자가 1이므로 계산할 단계가 없습니다.";
+    $("time").textContent = "—";
+    $("hits").textContent = "0";
+    $("goal").textContent = "0";
+    $("stage").textContent = "완료";
+    $("timerBar").style.width = "0%";
+    $("progress").style.width = "100%";
+    $("progressText").textContent = "100%";
+    showResult(true, true);
+    return true;
+  }
+  setupStage();
+  startStage();
+  return true;
+}
+function setupStage() {
+  goal = BigInt(sequence[stageIndex]);
+  hits = 0n;
+  $("time").textContent = "5.00s";
+  $("hits").textContent = "0";
+  $("goal").textContent = formatInt(goal);
+  $("stage").textContent = `${stageIndex}/${sequence.length - 1}`;
+  $("stageSmall").textContent = `CALCULATION ${stageIndex}`;
+  $("target").textContent = formatInt(goal);
+  $("equation").textContent = currentEquation(stageIndex);
+  $("progress").style.width = "0%";
+  $("progressText").textContent = "0%";
+  $("timerBar").style.width = "100%";
+  $("status").textContent = "GO!";
+  $("feedback").textContent = `${formatInt(goal)}번 입력! 5초 안에 성공해!`;
+  updateStageDots();
+}
+function updateStageDots() {
+  const lane = $("lane");
+  lane.innerHTML = "";
+  const total = sequence.length - 1;
+  const count = Math.min(total, 40);
+  const first = Math.max(1, Math.min(stageIndex - 12, total - count + 1));
+  for (let i = first; i < first + count; i++) {
+    const dot = document.createElement("span");
+    dot.className = "dot" + (i < stageIndex ? " done" : i === stageIndex ? " current" : "");
+    dot.title = `콜라츠 단계 ${i}: ${formatInt(sequence[i])}`;
+    lane.appendChild(dot);
+  }
+}
+function startStage() {
+  clearInterval(timer);
+  active = true;
+  finished = false;
+  startAt = performance.now();
+  $("startBtn").blur();
+  $("tapBtn").blur();
+  timer = setInterval(tick, 20);
+  tick();
+}
+function tick() {
+  if (!active) return;
+  const elapsed = performance.now() - startAt;
+  const left = Math.max(0, STAGE_MS - elapsed);
+  $("time").textContent = (left / 1000).toFixed(2) + "s";
+  $("timerBar").style.width = (left / STAGE_MS * 100) + "%";
+  if (left <= 0) endStage(false);
+}
+function updateTapProgress() {
+  $("hits").textContent = formatInt(hits);
+  const basisPoints = goal > 0n ? (hits * 10000n / goal) : 0n;
+  const percent = Math.min(100, Number(basisPoints) / 100);
+  $("progress").style.width = percent + "%";
+  $("progressText").textContent = percent.toFixed(percent < 10 ? 1 : 0) + "%";
+}
+function tap() {
+  if (!active || finished) return;
+  hits += 1n;
+  updateTapProgress();
+  const target = $("target");
+  target.classList.remove("pulse");
+  void target.offsetWidth;
+  target.classList.add("pulse");
+  const remaining = goal - hits;
+  $("feedback").textContent = remaining > 0n
+    ? (hits % 8n === 0n ? "NICE RHYTHM!" : "KEEP GOING!")
+    : "CLEAR!";
+  if (hits >= goal) {
+    if (stageIndex >= sequence.length - 1) {
+      endStage(true);
+    } else {
+      active = false;
+      clearInterval(timer);
+      stageIndex += 1;
+      setupStage();
+      startStage();
+    }
+  }
+}
+function showResult(win, alreadyDone = false) {
+  active = false;
+  finished = true;
+  clearInterval(timer);
+  $("result").style.display = "block";
+  if (win) {
+    $("resultTitle").textContent = "COLLATZ CLEAR! 🎉";
+    $("resultText").innerHTML = alreadyDone
+      ? "시작 숫자가 <b>1</b>이므로 이미 콜라츠 도착점에 도달했어요!"
+      : `축하해! 모든 콜라츠 결과를 5초 안에 입력했어.<br>시작 숫자: <b>${formatInt(sequence[0])}</b> · 완료한 계산 단계: <b>${sequence.length - 1}</b>`;
+    $("resultRetry").textContent = "다시 시작";
+  } else {
+    $("resultTitle").textContent = "TIME UP! ⏱";
+    $("resultText").innerHTML = `이번 목표는 <b>${formatInt(goal)}</b>번이었어.<br>입력: <b>${formatInt(hits)}</b> / <b>${formatInt(goal)}</b><br>현재 계산 결과에서 시간이 끝났어.`;
+    $("resultRetry").textContent = "현재 결과 재도전";
+  }
+  $("result").scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+function endStage(win) {
+  if (!active && !win) return;
+  active = false;
+  finished = true;
+  clearInterval(timer);
+  if (!win) {
+    $("status").textContent = "TIME UP";
+    $("feedback").textContent = "아쉽다! 현재 결과를 다시 도전해 봐.";
+    showResult(false);
+  } else {
+    $("status").textContent = "ALL CLEAR!";
+    $("feedback").textContent = "콜라츠 리듬 마스터!";
+    $("timerBar").style.width = "0%";
+    showResult(true);
+  }
+}
+function retryCurrent() {
+  if (!sequence.length || sequence.length === 1) {
+    prepare();
+    return;
+  }
+  $("result").style.display = "none";
+  $("game").style.display = "block";
+  setupStage();
+  startStage();
+}
+$("startBtn").addEventListener("click", prepare);
+$("tapBtn").addEventListener("click", tap);
+$("retryBtn").addEventListener("click", retryCurrent);
+$("restartBtn").addEventListener("click", prepare);
+$("resultRetry").addEventListener("click", retryCurrent);
+$("resultRestart").addEventListener("click", prepare);
+$("startNum").addEventListener("keydown", event => {
+  if (event.key === "Enter") prepare();
+});
+window.addEventListener("keydown", event => {
+  if (!active || finished) return;
+  if (event.target && ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.repeat) return;
+  if (event.key === "Escape") { endStage(false); return; }
+  event.preventDefault();
+  tap();
+});
+</script>
+</body>
+</html>

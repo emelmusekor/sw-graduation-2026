@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>콜라츠 점프 러너 (Collatz Jump Runner)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; user-select: none; }
+        canvas { display: block; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Header / Info -->
+    <div class="max-w-xl w-full flex justify-between items-center mb-4 px-2">
+        <div>
+            <h1 class="text-xl font-extrabold bg-gradient-to-r from-cyan-400 to-indigo-500 bg-clip-text text-transparent">
+                🏃‍♂️ 콜라츠 점프 러너
+            </h1>
+            <p class="text-xs text-slate-400">장애물 높이는 콜라츠 수열 숫자입니다!</p>
+        </div>
+        <div class="flex gap-2 items-center">
+            <label for="startNInput" class="text-xs text-slate-400">시작 n:</label>
+            <input type="number" id="startNInput" value="12" min="2" max="10000" 
+                class="w-16 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm text-center text-cyan-400 font-bold focus:outline-none focus:border-indigo-500">
+            <button id="applyBtn" class="bg-indigo-600 hover:bg-indigo-500 text-xs px-3 py-1.5 rounded font-semibold transition">
+                적용 & 재시작
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Container -->
+    <div class="relative max-w-xl w-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+        <canvas id="gameCanvas" width="600" height="350" class="w-full h-auto bg-gradient-to-b from-slate-900 to-slate-950"></canvas>
+
+        <!-- Overlay UI: Start / Game Over -->
+        <div id="overlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center transition-opacity">
+            <div id="overlayContent">
+                <h2 id="overlayTitle" class="text-3xl font-extrabold text-white mb-2">콜라츠 점프 러너</h2>
+                <p id="overlayDesc" class="text-sm text-slate-300 mb-6">
+                    스페이스바 또는 화면을 클릭하여 점프하세요!<br>
+                    <span class="text-rose-400 font-semibold">천장에 닿거나 막대에 부딪히면 게임 오버</span>됩니다.
+                </p>
+                <button id="actionBtn" class="bg-gradient-to-r from-cyan-500 to-indigo-600 hover:opacity-90 text-white font-bold px-8 py-3 rounded-xl shadow-lg shadow-indigo-500/30 transition transform active:scale-95">
+                    게임 시작
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Controls Guide -->
+    <div class="max-w-xl w-full mt-4 flex justify-between text-xs text-slate-500 px-2">
+        <span>조작법: [Space바] 또는 [마우스 클릭 / 터치] 점프</span>
+        <span id="currentSequenceInfo">수열 크기: - 단계</span>
+    </div>
+
+    <!-- Game Logic Script -->
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayDesc = document.getElementById('overlayDesc');
+        const actionBtn = document.getElementById('actionBtn');
+        const startNInput = document.getElementById('startNInput');
+        const applyBtn = document.getElementById('applyBtn');
+        const sequenceInfo = document.getElementById('currentSequenceInfo');
+
+        // 게임 상태
+        let gameState = 'START'; // START, PLAYING, GAMEOVER
+        let score = 0;
+        let highScore = 0;
+
+        // 콜라츠 수열 데이터 및 장애물 배열
+        let collatzSequence = [];
+        let obstacles = [];
+        let gameSpeed = 3.5;
+        let distanceTraveled = 0;
+
+        // 플레이어 속성
+        const player = {
+            x: 80,
+            y: 250,
+            width: 28,
+            height: 36,
+            vy: 0,
+            gravity: 0.6,
+            jumpForce: -10.5,
+            isJumping: false,
+            color: '#38bdf8'
+        };
+
+        // 콜라츠 수열 생성 함수
+        function generateCollatz(n) {
+            let seq = [n];
+            let temp = n;
+            while (temp !== 1 && seq.length < 500) {
+                if (temp % 2 === 0) temp = temp / 2;
+                else temp = 3 * temp + 1;
+                seq.push(temp);
+            }
+            return seq;
+        }
+
+        // 게임 초기화 및 장애물 빌드
+        function initGame() {
+            let n = parseInt(startNInput.value);
+            if (isNaN(n) || n < 2) n = 12;
+            
+            collatzSequence = generateCollatz(n);
+            sequenceInfo.innerText = `수열 길이: ${collatzSequence.length} 단계 (최대값: ${Math.max(...collatzSequence)})`;
+
+            // 수열 데이터를 바탕으로 장애물 생성
+            obstacles = [];
+            let currentX = 500; // 첫 장애물 등장 위치
+            const spacing = 180; // 장애물 간 간격
+
+            // 수열의 최댓값을 구해서 캔버스 높이에 비례하도록 정규화
+            const maxVal = Math.max(...collatzSequence);
+            const maxHeightAllowed = 180; // 막대 최대 높이
+
+            for (let i = 0; i < collatzSequence.length; i++) {
+                let val = collatzSequence[i];
+                // 값에 따른 높이 계산 (최소 30px ~ 최대 maxHeightAllowed px)
+                let h = Math.max(30, Math.min(maxHeightAllowed, (val / maxVal) * maxHeightAllowed));
+                
+                obstacles.push({
+                    x: currentX,
+                    y: canvas.height - 40 - h, // 바닥에서 위로 솟구침
+                    width: 32,
+                    height: h,
+                    value: val,
+                    stepIndex: i,
+                    passed: false
+                });
+
+                currentX += spacing;
+            }
+
+            player.y = canvas.height - 40 - player.height;
+            player.vy = 0;
+            score = 0;
+            distanceTraveled = 0;
+            gameSpeed = 3.8;
+        }
+
+        // 게임 시작 버튼
+        actionBtn.addEventListener('click', () => {
+            initGame();
+            gameState = 'PLAYING';
+            overlay.classList.add('opacity-0', 'pointer-events-none');
+        });
+
+        applyBtn.addEventListener('click', () => {
+            initGame();
+            if (gameState === 'GAMEOVER' || gameState === 'START') {
+                drawScene(); // 변경된 상태 미리보기 렌더링
+            }
+        });
+
+        // 점프 핸들러
+        function triggerJump() {
+            if (gameState === 'PLAYING') {
+                // 1단 점프 (땅에 있거나 공중에서 한번 더 제어 가능하도록 구성할 수도 있음)
+                player.vy = player.jumpForce;
+                player.isJumping = true;
+            } else if (gameState === 'GAMEOVER' || gameState === 'START') {
+                actionBtn.click();
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                triggerJump();
+            }
+        });
+
+        canvas.addEventListener('click', () => {
+            triggerJump();
+        });
+
+        // 충돌 검사 (AABB)
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        // 메인 업데이트 루프
+        function update() {
+            if (gameState !== 'PLAYING') return;
+
+            // 플레이어 물리 연산
+            player.vy += player.gravity;
+            player.y += player.vy;
+
+            // 바닥 충돌 체크
+            const groundY = canvas.height - 40 - player.height;
+            if (player.y > groundY) {
+                player.y = groundY;
+                player.vy = 0;
+                player.isJumping = false;
+            }
+
+            // 천장 충돌 체크 (사망 조건)
+            if (player.y <= 0) {
+                gameOver("천장에 부딪혔습니다! 💥");
+                return;
+            }
+
+            // 장애물 이동 및 충돌 체크
+            for (let i = 0; i < obstacles.length; i++) {
+                let obs = obstacles[i];
+                obs.x -= gameSpeed;
+
+                // 플레이어와의 충돌 체크
+                if (checkCollision(player, obs)) {
+                    gameOver(`장애물(값: ${obs.value})에 충돌했습니다! 💥`);
+                    return;
+                }
+
+                // 점수 계산 (장애물을 통과할 때마다)
+                if (!obs.passed && obs.x + obs.width < player.x) {
+                    obs.passed = true;
+                    score = obs.stepIndex + 1;
+                }
+            }
+
+            // 수열 끝에 도달했을 때 (승리 조건)
+            if (obstacles.length > 0 && obstacles[obstacles.length - 1].x < -100) {
+                gameOver("모든 콜라츠 단계를 완주했습니다! 🎉 축하합니다!");
+                return;
+            }
+
+            // 속도 미세 가속
+            gameSpeed += 0.0005;
+        }
+
+        // 게임 오버 처리
+        function gameOver(reason) {
+            gameState = 'GAMEOVER';
+            if (score > highScore) highScore = score;
+
+            overlayTitle.innerText = "게임 오버";
+            overlayDesc.innerHTML = `${reason}<br><br>달성한 단계: <strong class="text-cyan-400 font-bold">${score}단계</strong> | 최고 기록: <strong class="text-indigo-400 font-bold">${highScore}단계</strong>`;
+            actionBtn.innerText = "다시 도전하기";
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        // 화면 렌더링 루프
+        function drawScene() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. 배경 그리드 및 장식 효과
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+
+            // 2. 바닥 그리기
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(0, canvas.height - 40, canvas.width, 3);
+
+            // 3. 장애물(콜라츠 막대) 그리기
+            obstacles.forEach(obs => {
+                // 화면 안에 들어온 장애물만 렌더링
+                if (obs.x > -60 && obs.x < canvas.width + 60) {
+                    // 막대 본체 그리기
+                    let gradient = ctx.createLinearGradient(obs.x, obs.y, obs.x, obs.y + obs.height);
+                    gradient.addColorStop(0, '#6366f1');
+                    gradient.addColorStop(1, '#38bdf8');
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.roundRect ? ctx.roundRect(obs.x, obs.y, obs.width, obs.height, [4, 4, 0, 0]) : ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+                    ctx.fill();
+
+                    // 막대 위에 콜라츠 숫자 표시
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.font = '10px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(obs.value, obs.x + obs.width / 2, obs.y - 6);
+                }
+            });
+
+            // 4. 플레이어 그리기 (큐브 캐릭터)
+            ctx.fillStyle = player.color;
+            ctx.shadowColor = '#38bdf8';
+            ctx.shadowBlur = 10;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            ctx.shadowBlur = 0; // 그림자 초기화
+
+            // 플레이어 눈 장식
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(player.x + 16, player.y + 8, 5, 5);
+
+            // 5. 상단 HUD (실시간 스코어)
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 14px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`현재 단계 (Step): ${score}`, 20, 30);
+            ctx.textAlign = 'right';
+            ctx.fillText(`최고 기록: ${highScore}`, canvas.width - 20, 30);
+        }
+
+        // 메인 애니메이션 루프
+        function gameLoop() {
+            update();
+            drawScene();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 초기 수열 세팅 로직 실행
+        initGame();
+        drawScene();
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

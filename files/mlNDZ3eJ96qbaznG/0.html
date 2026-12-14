@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>자석 노노그램 퍼즐</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .puzzle-container {
+            display: inline-flex;
+            flex-direction: column;
+            background: #ffffff;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border: 2px solid #e2e8f0;
+        }
+
+        .cell {
+            width: 40px;
+            height: 40px;
+            background-color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            font-weight: 800;
+            transition: all 0.1s ease;
+            position: relative;
+        }
+
+        /* 도미노 타일(자석 형태) 경계선 처리 */
+        .border-r-strong { border-right: 3px solid #1e293b; }
+        .border-b-strong { border-bottom: 3px solid #1e293b; }
+        .border-l-strong { border-left: 3px solid #1e293b; }
+        .border-t-strong { border-top: 3px solid #1e293b; }
+
+        .border-r-weak { border-right: 1px dashed #cbd5e1; }
+        .border-b-weak { border-bottom: 1px dashed #cbd5e1; }
+
+        .cell:hover {
+            opacity: 0.8;
+        }
+
+        /* N극 (Red) */
+        .cell.n-pole {
+            background-color: #ef4444; /* red-500 */
+            color: white;
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2);
+        }
+        .cell.n-pole::after { content: 'N'; }
+
+        /* S극 (Blue) */
+        .cell.s-pole {
+            background-color: #3b82f6; /* blue-500 */
+            color: white;
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2);
+        }
+        .cell.s-pole::after { content: 'S'; }
+
+        /* 빈 공간 (X) */
+        .cell.empty-pole {
+            background-color: #f1f5f9;
+        }
+        .cell.empty-pole::after {
+            content: '×';
+            color: #94a3b8;
+        }
+
+        /* 에러 상태 붉은 테두리 번쩍임 */
+        @keyframes error-pulse {
+            0% { box-shadow: inset 0 0 0 3px #ef4444; }
+            50% { box-shadow: inset 0 0 0 3px transparent; }
+            100% { box-shadow: inset 0 0 0 3px #ef4444; }
+        }
+        .cell.error {
+            animation: error-pulse 1s infinite;
+            z-index: 10;
+        }
+
+        .hint-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+        
+        .hint-n { color: #ef4444; }
+        .hint-s { color: #3b82f6; }
+        
+        .hint-col {
+            flex-direction: column;
+            justify-content: flex-end;
+            padding-bottom: 4px;
+        }
+
+        .hint-row {
+            justify-content: flex-end;
+            padding-right: 8px;
+            gap: 4px;
+        }
+
+        .mode-btn {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .mode-btn.active-mode {
+            box-shadow: 0 0 0 3px #475569;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="max-w-4xl w-full flex flex-col items-center gap-6">
+        
+        <div class="text-center">
+            <h1 class="text-3xl font-extrabold text-slate-800 mb-2 tracking-tight">🧲 자석 노노그램</h1>
+            <p class="text-slate-600 text-sm font-medium">자석 타일 안에 N극과 S극을 배치하세요.<br><strong>규칙:</strong> 같은 극끼리 상하좌우로 닿을 수 없고, 행/열에 표시된 N/S 개수를 맞춰야 합니다.</p>
+        </div>
+
+        <div class="w-full bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex gap-2">
+                <button id="btn-n" class="mode-btn active-mode px-4 py-2 bg-red-500 text-white text-sm font-bold rounded-xl shadow-sm hover:bg-red-600">
+                    N 극
+                </button>
+                <button id="btn-s" class="mode-btn px-4 py-2 bg-blue-500 text-white text-sm font-bold rounded-xl shadow-sm hover:bg-blue-600">
+                    S 극
+                </button>
+                <button id="btn-empty" class="mode-btn px-4 py-2 bg-slate-200 text-slate-600 text-sm font-bold rounded-xl shadow-sm hover:bg-slate-300">
+                    × (비움)
+                </button>
+            </div>
+            <div class="flex gap-2">
+                <button id="btn-validate" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold rounded-xl border-b-4 border-emerald-700 active:border-b-0 active:translate-y-1 transition-all">
+                    체크하기
+                </button>
+                <button id="btn-reset" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-xl border border-slate-300 transition-all">
+                    🔄 초기화
+                </button>
+            </div>
+        </div>
+
+        <div class="overflow-auto max-w-full pb-4">
+            <div class="puzzle-container" id="game-board" oncontextmenu="return false;">
+                <div class="flex">
+                    <div id="corner-empty" class="bg-slate-50 border-b-2 border-r-2 border-slate-800"></div>
+                    <div id="col-hints" class="flex bg-slate-50 border-b-2 border-slate-800"></div>
+                </div>
+                <div class="flex">
+                    <div id="row-hints" class="flex flex-col bg-slate-50 border-r-2 border-slate-800"></div>
+                    <div id="play-grid" class="flex flex-col bg-slate-300"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 승리 모달 -->
+    <div id="victory-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center backdrop-blur-sm z-50 transition-opacity">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl flex flex-col items-center max-w-sm w-full mx-4 border-4 border-emerald-500 text-center transform scale-95 transition-transform duration-300" id="victory-content">
+            <h2 class="text-3xl font-extrabold text-slate-800 mb-2">자기장 안정화! 🧲</h2>
+            <p class="text-slate-600 mb-6 font-medium">모든 자석의 N극과 S극이 규칙에 맞게 배치되었습니다.</p>
+            <div class="text-6xl mb-6 animate-bounce">🧲✨</div>
+            <button id="btn-close-modal" class="w-full py-3 bg-emerald-500 text-white rounded-2xl font-bold hover:bg-emerald-600 active:scale-95 transition-all text-lg shadow-lg">
+                다시 하기
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const playGrid = document.getElementById('play-grid');
+        const colHintsContainer = document.getElementById('col-hints');
+        const rowHintsContainer = document.getElementById('row-hints');
+        const cornerEmpty = document.getElementById('corner-empty');
+        const victoryModal = document.getElementById('victory-modal');
+        const btnCloseModal = document.getElementById('btn-close-modal');
+        const btnReset = document.getElementById('btn-reset');
+        const btnValidate = document.getElementById('btn-validate');
+        
+        const btnN = document.getElementById('btn-n');
+        const btnS = document.getElementById('btn-s');
+        const btnEmpty = document.getElementById('btn-empty');
+
+        const size = 6;
+        const CELL_SIZE = 40;
+
+        const blocks = [
+            [ 1,  1,  2,  3,  4,  4],
+            [ 5,  6,  2,  3,  7,  7],
+            [ 5,  6,  8,  9, 10, 10],
+            [11, 11,  8,  9, 12, 12],
+            [13, 14, 15, 15, 16, 17],
+            [13, 14, 18, 18, 16, 17]
+        ];
+
+        const solution = [
+            [ 1,  2,  0,  2,  0,  0],
+            [ 2,  0,  0,  1,  0,  0],
+            [ 1,  0,  1,  0,  2,  1],
+            [ 0,  0,  2,  0,  1,  2],
+            [ 2,  1,  0,  0,  2,  0],
+            [ 1,  2,  1,  2,  1,  0]
+        ];
+
+        let playerState = Array(size).fill().map(() => Array(size).fill(0));
+        let rowHints = { n: [], s: [] };
+        let colHints = { n: [], s: [] };
+        let isGameOver = false;
+        
+        let isDragging = false;
+        let dragMode = 1;
+        let currentMode = 1; 
+
+        function initGame() {
+            playerState = Array(size).fill().map(() => Array(size).fill(0));
+            isGameOver = false;
+            
+            victoryModal.classList.add('hidden');
+            victoryModal.classList.remove('flex');
+            document.getElementById('victory-content').classList.replace('scale-100', 'scale-95');
+
+            calculateHints();
+            renderBoard();
+        }
+
+        function calculateHints() {
+            rowHints = { n: [], s: [] };
+            colHints = { n: [], s: [] };
+
+            for (let r = 0; r < size; r++) {
+                let n_count = 0; let s_count = 0;
+                for (let c = 0; c < size; c++) {
+                    if (solution[r][c] === 1) n_count++;
+                    if (solution[r][c] === 2) s_count++;
+                }
+                rowHints.n.push(n_count);
+                rowHints.s.push(s_count);
+            }
+
+            for (let c = 0; c < size; c++) {
+                let n_count = 0; let s_count = 0;
+                for (let r = 0; r < size; r++) {
+                    if (solution[r][c] === 1) n_count++;
+                    if (solution[r][c] === 2) s_count++;
+                }
+                colHints.n.push(n_count);
+                colHints.s.push(s_count);
+            }
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            btnN.classList.remove('active-mode');
+            btnS.classList.remove('active-mode');
+            btnEmpty.classList.remove('active-mode');
+
+            if (mode === 1) btnN.classList.add('active-mode');
+            else if (mode === 2) btnS.classList.add('active-mode');
+            else if (mode === -1) btnEmpty.classList.add('active-mode');
+        }
+
+        btnN.onclick = () => setMode(1);
+        btnS.onclick = () => setMode(2);
+        btnEmpty.onclick = () => setMode(-1);
+
+        function renderBoard() {
+            cornerEmpty.style.width = '60px';
+            cornerEmpty.style.height = '60px';
+
+            colHintsContainer.innerHTML = '';
+            colHintsContainer.style.height = '60px';
+            for (let c = 0; c < size; c++) {
+                const div = document.createElement('div');
+                div.className = 'hint-container hint-col border-r border-slate-300';
+                div.dataset.col = c;
+                div.style.width = `${CELL_SIZE}px`;
+                
+                const spanN = document.createElement('span');
+                spanN.className = 'hint-n';
+                spanN.innerText = colHints.n[c] > 0 ? colHints.n[c] : '-';
+                
+                const spanS = document.createElement('span');
+                spanS.className = 'hint-s';
+                spanS.innerText = colHints.s[c] > 0 ? colHints.s[c] : '-';
+
+                div.appendChild(spanN);
+                div.appendChild(spanS);
+                colHintsContainer.appendChild(div);
+            }
+
+            rowHintsContainer.innerHTML = '';
+            rowHintsContainer.style.width = '60px';
+            for (let r = 0; r < size; r++) {
+                const div = document.createElement('div');
+                div.className = 'hint-container hint-row border-b border-slate-300 flex-row';
+                div.dataset.row = r;
+                div.style.height = `${CELL_SIZE}px`;
+
+                const spanN = document.createElement('span');
+                spanN.className = 'hint-n';
+                spanN.innerText = rowHints.n[r] > 0 ? rowHints.n[r] : '-';
+                
+                const spanS = document.createElement('span');
+                spanS.className = 'hint-s';
+                spanS.innerText = rowHints.s[r] > 0 ? rowHints.s[r] : '-';
+
+                div.appendChild(spanN);
+                div.appendChild(spanS);
+                rowHintsContainer.appendChild(div);
+            }
+
+            playGrid.innerHTML = '';
+            for (let r = 0; r < size; r++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'flex';
+                for (let c = 0; c < size; c++) {
+                    const cell = document.createElement('div');
+                    cell.dataset.r = r;
+                    cell.dataset.c = c;
+                    
+                    const blockId = blocks[r][c];
+                    let classes = ['cell'];
+                    
+                    if (r === 0 || blocks[r-1][c] !== blockId) classes.push('border-t-strong');
+                    else classes.push('border-t-weak');
+
+                    if (r === size - 1 || blocks[r+1][c] !== blockId) classes.push('border-b-strong');
+                    else classes.push('border-b-weak');
+
+                    if (c === 0 || blocks[r][c-1] !== blockId) classes.push('border-l-strong');
+                    else classes.push('border-l-weak');
+
+                    if (c === size - 1 || blocks[r][c+1] !== blockId) classes.push('border-r-strong');
+                    else classes.push('border-r-weak');
+
+                    cell.className = classes.join(' ');
+                    rowDiv.appendChild(cell);
+                }
+                playGrid.appendChild(rowDiv);
+            }
+            
+            updateVisuals();
+            updateCompletionIndicators();
+        }
+
+        function updateVisuals() {
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    const cell = playGrid.children[r].children[c];
+                    cell.classList.remove('n-pole', 's-pole', 'empty-pole', 'error');
+                    
+                    const state = playerState[r][c];
+                    if (state === 1) cell.classList.add('n-pole');
+                    else if (state === 2) cell.classList.add('s-pole');
+                    else if (state === -1) cell.classList.add('empty-pole');
+                }
+            }
+            updateCompletionIndicators();
+        }
+
+        function updateCompletionIndicators() {
+            // 행 완료 체크
+            for (let r = 0; r < size; r++) {
+                let pN = 0, pS = 0;
+                for (let c = 0; c < size; c++) {
+                    if (playerState[r][c] === 1) pN++;
+                    if (playerState[r][c] === 2) pS++;
+                }
+                const rowHintEl = rowHintsContainer.children[r];
+                if (pN === rowHints.n[r] && pS === rowHints.s[r]) {
+                    rowHintEl.style.opacity = '0.35';
+                    rowHintEl.style.backgroundColor = '#f1f5f9';
+                } else {
+                    rowHintEl.style.opacity = '1';
+                    rowHintEl.style.backgroundColor = '';
+                }
+            }
+
+            // 열 완료 체크
+            for (let c = 0; c < size; c++) {
+                let pN = 0, pS = 0;
+                for (let r = 0; r < size; r++) {
+                    if (playerState[r][c] === 1) pN++;
+                    if (playerState[r][c] === 2) pS++;
+                }
+                const colHintEl = colHintsContainer.children[c];
+                if (pN === colHints.n[c] && pS === colHints.s[c]) {
+                    colHintEl.style.opacity = '0.35';
+                    colHintEl.style.backgroundColor = '#f1f5f9';
+                } else {
+                    colHintEl.style.opacity = '1';
+                    colHintEl.style.backgroundColor = '';
+                }
+            }
+        }
+
+        function handleCellAction(cell, forceAction = false) {
+            if (isGameOver) return;
+            const r = parseInt(cell.dataset.r);
+            const c = parseInt(cell.dataset.c);
+            const currentState = playerState[r][c];
+
+            if (forceAction) {
+                if (currentState === dragMode) return;
+                playerState[r][c] = dragMode;
+            } else {
+                playerState[r][c] = currentState === currentMode ? 0 : currentMode;
+            }
+
+            updateVisuals();
+        }
+
+        playGrid.addEventListener('mousedown', (e) => {
+            const cell = e.target.closest('.cell');
+            if (!cell) return;
+            
+            isDragging = true;
+            const currentState = playerState[parseInt(cell.dataset.r)][parseInt(cell.dataset.c)];
+            let intendedAction = e.button === 2 ? -1 : currentMode;
+            dragMode = (currentState === intendedAction) ? 0 : intendedAction;
+            
+            handleCellAction(cell, true);
+        });
+
+        playGrid.addEventListener('mouseover', (e) => {
+            if (!isDragging) return;
+            const cell = e.target.closest('.cell');
+            if (cell) handleCellAction(cell, true); 
+        });
+
+        window.addEventListener('mouseup', () => { isDragging = false; });
+        playGrid.addEventListener('contextmenu', e => e.preventDefault());
+
+        function validateBoard() {
+            updateVisuals();
+            let hasError = false;
+
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    let val = playerState[r][c];
+                    if (val === 1 || val === 2) {
+                        if (c < size - 1 && playerState[r][c+1] === val) {
+                            playGrid.children[r].children[c].classList.add('error');
+                            playGrid.children[r].children[c+1].classList.add('error');
+                            hasError = true;
+                        }
+                        if (r < size - 1 && playerState[r+1][c] === val) {
+                            playGrid.children[r].children[c].classList.add('error');
+                            playGrid.children[r+1][c].classList.add('error');
+                            hasError = true;
+                        }
+                    }
+                }
+            }
+
+            let processedBlocks = new Set();
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    const blockId = blocks[r][c];
+                    if (processedBlocks.has(blockId)) continue;
+                    
+                    let blockCells = [];
+                    for(let i=0; i<size; i++) {
+                        for(let j=0; j<size; j++) {
+                            if (blocks[i][j] === blockId) blockCells.push({r:i, c:j});
+                        }
+                    }
+                    processedBlocks.add(blockId);
+
+                    if (blockCells.length === 2) {
+                        let val1 = playerState[blockCells[0].r][blockCells[0].c];
+                        let val2 = playerState[blockCells[1].r][blockCells[1].c];
+
+                        if ((val1 === 1 && val2 === 1) || (val1 === 2 && val2 === 2) ||
+                            ((val1 > 0 || val2 > 0) && (val1 <= 0 && val2 <= 0))) {
+                            if (val1 > 0 && val2 > 0) {
+                                playGrid.children[blockCells[0].r][blockCells[0].c].classList.add('error');
+                                playGrid.children[blockCells[1].r][blockCells[1].c].classList.add('error');
+                                hasError = true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (let r = 0; r < size; r++) {
+                let n_count = 0; let s_count = 0;
+                for (let c = 0; c < size; c++) {
+                    if (playerState[r][c] === 1) n_count++;
+                    if (playerState[r][c] === 2) s_count++;
+                }
+                if (n_count > rowHints.n[r] || s_count > rowHints.s[r]) hasError = true; 
+            }
+
+            for (let c = 0; c < size; c++) {
+                let n_count = 0; let s_count = 0;
+                for (let r = 0; r < size; r++) {
+                    if (playerState[r][c] === 1) n_count++;
+                    if (playerState[r][c] === 2) s_count++;
+                }
+                if (n_count > colHints.n[c] || s_count > colHints.s[c]) hasError = true;
+            }
+
+            if (!hasError) {
+                let isComplete = true;
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        let expected = solution[r][c];
+                        let actual = playerState[r][c] === -1 ? 0 : playerState[r][c];
+                        if (expected !== actual) {
+                            isComplete = false;
+                            break;
+                        }
+                    }
+                }
+                if (isComplete) {
+                    gameOver();
+                } else {
+                    setTimeout(() => {
+                        alert("현재까지 오류는 발견되지 않았습니다. 계속 진행하세요!");
+                    }, 50);
+                }
+            }
+        }
+
+        function gameOver() {
+            isGameOver = true;
+            victoryModal.classList.remove('hidden');
+            victoryModal.classList.add('flex');
+            setTimeout(() => {
+                document.getElementById('victory-content').classList.replace('scale-95', 'scale-100');
+            }, 50);
+        }
+
+        btnValidate.onclick = validateBoard;
+        btnReset.onclick = initGame;
+        btnCloseModal.onclick = initGame;
+
+        initGame();
+    </script>
+</body>
+</html>

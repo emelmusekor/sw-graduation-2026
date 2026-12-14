@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1/6 지뢰찾기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+@font-face{font-family:'GM';src:url(data:font/woff2;base64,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) format('woff2');font-weight:400;font-style:normal}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+--bg:#c0c0c0;--fg:#000;--hi:#fff;--lo:#808080;--cell:#c0c0c0;--open:#c0c0c0;--line:#808080;--acc:#c0c0c0;--bad:#f00;
+--ff:'Press Start 2P',ui-monospace,Menlo,Consolas,monospace;--kr:'Press Start 2P','GM','Malgun Gothic','Apple SD Gothic Neo',sans-serif}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--ff);font-size:15px;padding:12px;image-rendering:pixelated}
+h1{font-family:var(--kr);font-weight:400;font-size:28px;margin:0 0 12px;letter-spacing:1px;display:flex;align-items:center;gap:12px}
+.big i{background:#000;box-shadow:none;height:4px;margin:3px 0}
+.info{font-family:var(--kr);font-weight:400;line-height:1.9;font-size:16px;opacity:.9;margin-bottom:8px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.b{font-family:var(--kr);font-weight:400;font-size:16px;background:var(--cell);color:var(--fg);border:0;padding:10px 14px;cursor:pointer;box-shadow:inset 3px 3px 0 var(--hi),inset -3px -3px 0 var(--lo),0 0 0 1px #000}
+.b.on{box-shadow:inset 3px 3px 0 var(--lo),inset -3px -3px 0 var(--hi),0 0 0 1px #000}
+#timer{background:#000;color:#f00;padding:8px 12px;border:2px solid;border-color:#808080 #fff #fff #808080;letter-spacing:2px}
+.c.bad{color:#f00}
+.b:active{box-shadow:inset 3px 3px 0 var(--lo),inset -3px -3px 0 var(--hi),0 0 0 1px #000}
+#msg{min-height:26px;margin:8px 0;line-height:1.7;font-size:17px;font-family:var(--kr);font-weight:400}
+#wrap{overflow-x:auto;max-width:100%;padding:4px 4px 8px}
+#board{display:grid;grid-template-columns:auto repeat(30,32px);width:max-content;background:var(--line);gap:1px;border:3px solid;border-color:#808080 #fff #fff #808080;user-select:none;-webkit-user-select:none}
+.c{position:relative;width:32px;height:32px;padding:0;border:0;background:var(--cell);color:var(--fg);font-family:var(--ff);font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;box-shadow:inset 3px 3px 0 var(--hi),inset -3px -3px 0 var(--lo)}
+.c.o{background:var(--open);box-shadow:none;cursor:default}
+.c.n{cursor:pointer}
+.c.boom{background:var(--bad)}
+.c svg{position:absolute;left:3px;top:3px;width:26px;height:26px;shape-rendering:crispEdges}
+.c .t,.k .t{position:relative;z-index:1;font-size:10px;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000}
+.c.m svg{opacity:.6}
+.c.good .t{color:#8cff8c}
+.c.bad .t{color:#ff9a9a}
+#cnt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px;max-width:760px}
+.k{display:flex;align-items:center;gap:8px;padding:6px;background:var(--open);box-shadow:inset 2px 2px 0 #808080,inset -2px -2px 0 #fff}
+.k .ic{position:relative;width:38px;height:38px;display:flex;align-items:center;justify-content:center;flex:none}
+.k .ic svg{position:absolute;inset:0;width:38px;height:38px;shape-rendering:crispEdges}
+.k .v{font-size:16px}
+.fr{display:flex;flex-direction:column;align-items:center;line-height:1}
+.fr i{display:block;width:100%;height:2px;background:#fff;box-shadow:0 0 0 1px #000;margin:2px 0}
+.one{font-size:14px}
+.pp{font-size:7px;line-height:1;margin-top:1px}
+.f{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;font-size:12px;margin:0 3px}
+.f i{display:block;width:100%;height:2px;background:currentColor;margin:2px 0}
+.fr.s{font-size:9px}.fr.s i{height:1px;background:currentColor;box-shadow:none;margin:1px 0}
+.mx{display:flex;align-items:center;gap:1px}.mx b{font-size:13px;font-weight:400}
+.cl{background:#d8d8d8;display:flex;font-size:12px;color:#000;padding:2px}
+.cl.ct{flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.cl.cr{justify-content:flex-end;align-items:center;gap:9px;padding:0 8px}
+.k.done .v{color:#008000}.k.over .v{color:var(--bad)}
+</style>
+</head>
+<body>
+<h1><span class="fr big"><span>1</span><i></i><span>6</span></span><span>지뢰찾기</span></h1>
+<div class="info">숫자 = 이웃 지뢰의 합 (분수 지뢰는 x6, 정수 지뢰는 그대로) / 1/6지뢰 = <span class="f"><span>1</span><i></i><span>6</span></span> <span class="f"><span>1</span><i></i><span>3</span></span> <span class="f"><span>1</span><i></i><span>2</span></span> <span class="f"><span>2</span><i></i><span>3</span></span> <span class="f"><span>5</span><i></i><span>6</span></span> 1 / 원래 무게 : 1(6) 2 3 4 5 6 / 바깥 숫자 = 그 줄에서 연속된 <span class="f"><span>1</span><i></i><span>6</span></span>~1 지뢰 덩어리의 길이</div>
+<div class="bar">
+
+<button class="b" id="reset">다시 시작</button><span id="timer">TIME 0</span>
+</div>
+<div id="msg"></div>
+<div id="wrap"><div id="board"></div></div>
+<div id="cnt"></div>
+<script>
+const W=30,H=16,N=W*H,SEED=20261012;
+const COUNTS={1:13,2:11,3:9,4:7,5:8,6:4,7:12,8:10,9:9,10:6,11:7,12:4}; // 1~6 = 분수 지뢰(1/6~1), 7~12 = 원래 무게 지뢰(1(6),2~6)
+const ct=t=>t>6?t-6:t; // 힌트에 더해지는 값
+const TYPES=Object.keys(COUNTS).map(Number).sort((a,b)=>a-b);
+const BODY={1:'#000',2:'#000',3:'#000',4:'#000',5:'#000',6:'#000'};
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rng(SEED);
+const idx=[...Array(N).keys()];
+for(let i=N-1;i>0;i--){const j=Math.floor(R()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+const wts=[];for(const w in COUNTS)for(let k=0;k<COUNTS[w];k++)wts.push(+w);
+for(let i=wts.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[wts[i],wts[j]]=[wts[j],wts[i]]}
+const mine=new Array(N).fill(0);
+wts.forEach((w,k)=>mine[idx[k]]=w);
+const nb=i=>{const x=i%W,y=(i/W)|0,r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx>=0&&nx<W&&ny>=0&&ny<H)r.push(ny*W+nx)}return r};
+const hint=mine.map((m,i)=>m?0:nb(i).reduce((s,j)=>s+ct(mine[j]),0));
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const fr=t=>{if(t>6){const k=t-6;return k===1?'<span class="fr"><b class="one">1</b><span class="pp">(6)</span></span>':`<b class="one">${k}</b>`}if(t===6)return'<b class="one">1</b>';const g=gcd(t,6);return`<span class="fr"><span>${t/g}</span><i></i><span>${6/g}</span></span>`};
+const hv=u=>{const w=Math.floor(u/6),r=u%6;if(!r)return String(w);const g=gcd(r,6),f=`<span class="fr s"><span>${r/g}</span><i></i><span>${6/g}</span></span>`;return w?`<span class="mx"><b>${w}</b>${f}</span>`:f};
+// 픽셀 스프라이트
+const MINE=["....X....X.","...........","..X.XXX.X..","...XXXXX...","..XXXXXXX..","XXXXXXXXXXX","..XXXXXXX..","...XXXXX...","..X.XXX.X..",".X...X...X.",".....X....."];
+const MS=["X.....X....","","","","","","","","","",""]; // unused
+function mineSvg(col){
+const rows=[".....X.....",".X...X...X.","..X.XXX.X..","...XXXXX...","..XXXXXXX..","XXXXXXXXXXX","..XXXXXXX..","...XXXXX...","..X.XXX.X..",".X...X...X.",".....X....."];
+let s='<svg viewBox="0 0 11 11">';
+rows.forEach((r,y)=>{for(let x=0;x<11;x++)if(r[x]==='X')s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${col}"/>`});
+s+='<rect x="3" y="3" width="1" height="1" fill="#fff"/><rect x="4" y="3" width="1" height="1" fill="#ffffff90"/>';
+return s+'</svg>'}
+const FLAG='<svg viewBox="0 0 11 11"><rect x="3" y="1" width="1" height="9" fill="#888"/><rect x="2" y="9" width="5" height="1" fill="#888"/><rect x="4" y="1" width="5" height="1" fill="#e03131"/><rect x="4" y="2" width="4" height="1" fill="#e03131"/><rect x="4" y="3" width="3" height="1" fill="#e03131"/><rect x="4" y="4" width="2" height="1" fill="#e03131"/></svg>';
+const NCOL=n=>['#0000ff','#008000','#ff0000','#000080','#800000','#008080','#000','#808080'][(n-1)%8];
+const mineCell=(w,mk)=>`<div class="${mk||''}" style="display:contents">${mineSvg('#000')}<span class="t">${fr(w)}</span></div>`;
+let rev,mark,over,won,t0,tm,mode='open';
+const board=document.getElementById('board'),msg=document.getElementById('msg'),cnt=document.getElementById('cnt');
+const runs=a=>{const r=[];let c=0;for(const v of a){if(v)c++;else if(c){r.push(c);c=0}}if(c)r.push(c);return r.length?r:[0]};
+const clue=(cls,arr)=>{const d=document.createElement('div');d.className='cl '+cls;d.innerHTML=arr.map(n=>`<span>${n}</span>`).join('');return d};
+const corner=document.createElement('div');corner.className='cl';board.appendChild(corner);
+for(let x=0;x<W;x++)board.appendChild(clue('ct',runs(Array.from({length:H},(_,y)=>{const m=mine[y*W+x];return m>0&&m<=6?m:0}))));
+const cells=[];
+for(let i=0;i<N;i++){
+if(i%W===0)board.appendChild(clue('cr',runs(mine.slice(i,i+W).map(v=>v>0&&v<=6?v:0))));
+const b=document.createElement('button');b.className='c';
+b.onclick=()=>click(i,false);b.oncontextmenu=e=>{e.preventDefault();click(i,true)};
+board.appendChild(b);cells.push(b)}
+for(const w of TYPES){const d=document.createElement('div');d.className='k';d.id='k'+w;
+d.innerHTML=`<div class="ic">${mineSvg('#000')}<span class="t">${fr(w)}</span></div><span class="v"></span>`;cnt.appendChild(d)}
+function start(){
+rev=new Array(N).fill(false);mark=new Array(N).fill(0);over=false;won=false;t0=0;clearInterval(tm);
+document.getElementById('timer').textContent='TIME 0';msg.textContent='';
+let best=-1,bd=1e9;for(let i=0;i<N;i++)if(!mine[i]&&hint[i]===0){const d=Math.hypot(i%W-W/2,(i/W|0)-H/2);if(d<bd){bd=d;best=i}}
+if(best>=0)flood(best);
+draw()}
+function flood(s){const st=[s];while(st.length){const i=st.pop();if(rev[i]||mine[i]||mark[i])continue;rev[i]=true;if(hint[i]===0)nb(i).forEach(j=>{if(!rev[j])st.push(j)})}}
+function tick(){if(!t0){t0=Date.now();tm=setInterval(()=>document.getElementById('timer').textContent='TIME '+Math.floor((Date.now()-t0)/1000),500)}}
+function lose(i){over=true;rev[i]=true;cells[i].dataset.boom=1;clearInterval(tm);msg.textContent='💥 지뢰를 밟았어... 다시 도전!'}
+function openCell(i){ // returns false if exploded
+if(rev[i]||mark[i])return true;
+if(mine[i]){lose(i);return false}
+flood(i);return true}
+function click(i,right){
+if(over)return;tick();
+if(!right&&rev[i]){ // 코딩: 주변 지뢰 무게를 다 찾았으면 나머지 열기
+if(mine[i]||hint[i]===0)return;
+const ns=nb(i);const found=ns.reduce((s,j)=>s+ct(mark[j]),0);
+if(found!==hint[i])return;
+for(const j of ns){if(!openCell(j))break}
+check();draw();return}
+if(right||mode==='mark'){if(rev[i])return;{const t=TYPES.indexOf(mark[i])+1;mark[i]=t>=TYPES.length?0:TYPES[t]};draw();return}
+if(rev[i]||mark[i])return;
+if(!openCell(i)){draw();return}
+check();draw()}
+function check(){
+if(over)return;
+for(let k=0;k<N;k++)if(!mine[k]&&!rev[k])return;
+over=won=true;clearInterval(tm);
+const perfect=mine.every((m,k)=>!m||mark[k]===m);
+msg.textContent=perfect?'🌕 PERFECT! 지뢰 값까지 전부 맞혔어!':'🌙 CLEAR! 지뢰 값 표시까지 다 맞히면 PERFECT야.'}
+function draw(){
+for(let i=0;i<N;i++){const c=cells[i];c.className='c';c.style.color='';c.innerHTML='';
+if(rev[i]&&mine[i]){c.classList.add('o','boom');c.innerHTML=mineCell(mine[i])}
+else if(rev[i]){c.classList.add('o');if(hint[i]){c.classList.add('n');c.textContent=hint[i];c.style.color=NCOL(hint[i]);if(hint[i]>99)c.style.fontSize='10px'}}
+else if(over&&mine[i]){c.classList.add('o');const ok=mark[i]===mine[i];if(won||ok)c.classList.add(ok?'good':'bad');c.innerHTML=mineCell(mine[i])}
+else if(over&&!won&&mark[i]){c.classList.add('o','bad');c.textContent='✗'}
+else if(mark[i]){c.classList.add('m');c.innerHTML=mineCell(mark[i],'m')}
+}
+for(const w of TYPES){const f=mark.filter(m=>m===w).length,left=COUNTS[w]-f,k=document.getElementById('k'+w);
+k.querySelector('.v').textContent=left+'/'+COUNTS[w];k.className='k'+(left===0?' done':'')+(left<0?' over':'')}
+}
+document.getElementById('reset').onclick=start;
+start();
+</script>
+</body>
+</html>

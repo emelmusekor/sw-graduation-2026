@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COLLATZ SPACE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#030611;color:white;font-family:Arial,sans-serif}
+canvas{display:block}
+#hud{position:absolute;top:12px;left:12px;line-height:1.8;background:#07172be8;padding:12px 16px;border:1px solid #20dfff;border-radius:12px;pointer-events:none}
+#menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#030611dd;text-align:center}
+.box{padding:28px;background:#09182beF;border:1px solid #26dfff;border-radius:20px;box-shadow:0 0 35px #00bfff33;width:min(90%,440px)}
+h1{color:#57edff}
+button{padding:13px 25px;border:0;border-radius:9px;background:#00cfff;color:#00121c;font-weight:bold;font-size:17px;cursor:pointer}
+#help{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#8baecb;font-size:13px;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+ 🚀 COLLATZ SPACE<br>
+ 현재 숫자: <b id="n">27</b><br>
+ 반복 횟수: <b id="s">0</b><br>
+ 최대 숫자: <b id="m">27</b><br>
+ 점수: <b id="score">0</b> / 1000
+</div>
+<div id="menu">
+ <div class="box">
+ <h1 id="title">🚀 COLLATZ SPACE</h1>
+ <p id="desc">우주선을 조종해 콜라츠 그래프와 운석을 피하고<br>목표 행성 1에 도착하거나 1000점을 달성하세요!</p>
+ <p>W A S D 또는 방향키로 이동</p>
+ <button id="start">게임 시작</button>
+ </div>
+</div>
+<div id="help">WASD / 방향키: 이동 | R: 다시 시작</div>
+<script>
+(function(){
+ "use strict";
+ const canvas=document.getElementById("c");
+ const ctx=canvas.getContext("2d");
+ const menu=document.getElementById("menu");
+ const title=document.getElementById("title");
+ const desc=document.getElementById("desc");
+ const startBtn=document.getElementById("start");
+ const elN=document.getElementById("n");
+ const elS=document.getElementById("s");
+ const elM=document.getElementById("m");
+ const elScore=document.getElementById("score");
+ let W=innerWidth,H=innerHeight,DPR=1;
+ let running=false,keys={};
+ let ship,obstacles,stars,particles;
+ let n,steps,maxN,score,travel,spawn,frame,lastTime=0;
+ 
+ let landingMode=false;
+ let landingProgress=0;
+
+ function resize(){
+ DPR=Math.min(devicePixelRatio||1,2);
+ W=innerWidth;H=innerHeight;
+ canvas.width=Math.round(W*DPR);
+ canvas.height=Math.round(H*DPR);
+ canvas.style.width=W+"px"; canvas.style.height=H+"px";
+ ctx.setTransform(DPR,0,0,DPR,0,0);
+ if(ship && !running && !landingMode){
+ ship.x=W/2;
+ ship.y=H*.75;
+ }
+ }
+ addEventListener("resize",resize);
+
+ function reset(){
+ // 시작 버튼 누를 때 윈도우 크기를 한 번 더 동기화하여 에러 방지
+ W=innerWidth; H=innerHeight;
+ n=27;steps=0;maxN=27;score=0;travel=0;spawn=0;frame=0;
+ landingMode=false;
+ landingProgress=0;
+ ship={x:W/2,y:H*.75,vx:0,vy:0};
+ obstacles=[];
+ particles=[];
+ stars=Array.from({length:130},()=>({
+ x:Math.random()*W,y:Math.random()*H,
+ speed:Math.random()*2+0.5,size:Math.random()*2+0.5
+ }));
+ updateHUD();
+ running=true;
+ menu.style.display="none";
+ lastTime=performance.now();
+ }
+
+ function updateHUD(){
+ elN.textContent=n.toLocaleString();
+ elS.textContent=steps;
+ elM.textContent=maxN.toLocaleString();
+ elScore.textContent=score;
+ }
+
+ function endGame(status){
+ running=false;
+ landingMode=false;
+ menu.style.display="flex";
+ if(status === "win") {
+ title.textContent="🌍 도착 성공!";
+ title.style.color="#57edff";
+ desc.innerHTML="콜라츠 우주를 탈출했습니다!<br>반복 횟수: "+steps+"<br>점수: "+score;
+ } else if(status === "clear") {
+ title.textContent="🎉 미션 클리어!";
+ title.style.color="#5eff70";
+ desc.innerHTML="<b>1,000점 달성 완료!</b><br>성공적으로 목표 행성에 착륙했습니다!<br>반복 횟수: "+steps;
+ } else {
+ title.textContent="💥 우주선 파괴!";
+ title.style.color="#ff477e";
+ desc.innerHTML="장애물에 충돌했습니다.<br>점수: "+score+"<br>다시 도전하세요!";
+ }
+ startBtn.textContent="다시 시작";
+ }
+
+ function collatzStep(){
+ if(n<=1)return;
+ n=n%2===0?n/2:3*n+1;
+ steps++;
+ maxN=Math.max(maxN,n);
+ updateHUD();
+ }
+
+ function spawnObstacle(){
+ if(landingMode) return;
+ const r=12+Math.random()*17;
+ const type=Math.random()<.45?"graph":"meteor";
+ obstacles.push({
+ x:35+Math.random()*Math.max(1,W-70),
+ y:-r-10,r,
+ speed:2+Math.random()*2,
+ type, value:n, phase:Math.random()*6, passed:false
+ });
+ }
+
+ function burst(x,y,color, count=24){
+ for(let i=0;i<count;i++){
+ const a=Math.random()*Math.PI*2;
+ const v=Math.random()*4+1;
+ particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:35,color});
+ }
+ }
+
+ function checkScoreTriggers() {
+ if(score >= 1000 && running && !landingMode) {
+ score = 1000;
+ updateHUD();
+ running = false;
+ landingMode = true;
+ obstacles = [];
+ }
+ }
+
+ function update(dt){
+ frame++;
+ for(const st of stars){
+ st.y+=(landingMode ? st.speed * 0.2 : st.speed)*dt;
+ if(st.y>H){st.y=0;st.x=Math.random()*W}
+ }
+
+ if(landingMode) {
+ const targetX = W / 2;
+ const targetY = H * 0.15;
+ 
+ ship.x += (targetX - ship.x) * 0.05 * dt;
+ ship.y += (targetY - ship.y) * 0.05 * dt;
+ landingProgress += dt;
+ 
+ if(Math.hypot(ship.x - targetX, ship.y - targetY) < 2) {
+ burst(targetX, targetY, "#ffe778", 50);
+ burst(targetX, targetY, "#00cfff", 30);
+ endGame("clear");
+ return;
+ }
+ }
+
+ if(!running)return;
+
+ const acceleration=.65*dt;
+ if(keys.w||keys.arrowup)ship.vy-=acceleration;
+ if(keys.s||keys.arrowdown)ship.vy+=acceleration;
+ if(keys.a||keys.arrowleft)ship.vx-=acceleration;
+ if(keys.d||keys.arrowright)ship.vx+=acceleration;
+ ship.vx*=Math.pow(.90,dt);
+ ship.vy*=Math.pow(.90,dt);
+ ship.x+=ship.vx*dt*2.4;
+ ship.y+=ship.vy*dt*2.4;
+ ship.x=Math.max(16,Math.min(W-16,ship.x));
+ ship.y=Math.max(70,Math.min(H-20,ship.y));
+ travel+=dt;
+ spawn+=dt;
+
+ if(travel>=110){
+ travel=0;
+ collatzStep();
+ score+=10;
+ checkScoreTriggers();
+ if(n===1 && running){
+ updateHUD();
+ endGame("win");
+ return;
+ }
+ }
+ if(spawn>42){
+ spawn=0;
+ spawnObstacle();
+ if(Math.random()<.25)spawnObstacle();
+ }
+
+ for(let i=obstacles.length-1;i>=0;i--){
+ const o=obstacles[i];
+ o.y+=o.speed*dt;
+ if(o.type==="graph")o.x+=Math.sin(frame*.045+o.phase)*1.8*dt;
+ if(!o.passed&&o.y>ship.y+o.r){
+ o.passed=true;
+ score+=5;
+ checkScoreTriggers();
+ elScore.textContent=score;
+ }
+ if(Math.hypot(ship.x-o.x,ship.y-o.y)<o.r+10){
+ burst(ship.x,ship.y,"#ff477e");
+ endGame("fail");
+ return;
+ }
+ if(o.y>H+50)obstacles.splice(i,1);
+ }
+
+ for(let i=particles.length-1;i>=0;i--){
+ const p=particles[i];
+ p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
+ if(p.life<=0)particles.splice(i,1);
+ }
+ }
+
+ function drawShip(){
+ ctx.save();
+ ctx.translate(ship.x,ship.y);
+ if(landingMode) {
+ const scale = Math.max(0.2, 1 - (landingProgress * 0.015));
+ ctx.scale(scale, scale);
+ }
+ ctx.shadowBlur=18;ctx.shadowColor="#00dfff";
+ ctx.fillStyle="#e5fbff";
+ ctx.beginPath();
+ ctx.moveTo(0,-18);ctx.lineTo(13,12);ctx.lineTo(4,8);
+ ctx.lineTo(0,13);ctx.lineTo(-4,8);ctx.lineTo(-13,12);
+ ctx.closePath();ctx.fill();
+ ctx.fillStyle="#00bfff";
+ ctx.beginPath();ctx.ellipse(0,-3,4,6,0,0,Math.PI*2);ctx.fill();
+ if(!landingMode || Math.random() < 0.6) {
+ ctx.fillStyle="#ff9d42";
+ ctx.beginPath();ctx.moveTo(-5,11);ctx.lineTo(0,20+Math.random()*5);
+ ctx.lineTo(5,11);ctx.fill();
+ }
+ ctx.restore();
+ }
+
+ function drawObstacle(o){
+ ctx.save();
+ ctx.translate(o.x,o.y);
+ if(o.type==="meteor"){
+ ctx.shadowBlur=15;ctx.shadowColor="#ff633d";
+ ctx.fillStyle="#a94c49";
+ ctx.beginPath();
+ for(let i=0;i<9;i++){
+ const a=i*Math.PI*2/9;
+ const r=o.r*(.75+Math.sin(i*9.7)*.2);
+ if(i===0)ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);
+ else ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+ }
+ ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#ffb18a";ctx.lineWidth=2;ctx.stroke();
+ }else{
+ ctx.shadowBlur=15;ctx.shadowColor="#ff26a8";
+ ctx.strokeStyle="#ff4eb5";ctx.lineWidth=2;
+ ctx.beginPath();
+ for(let i=0;i<=18;i++){
+ const x=-o.r+i*o.r/9;
+ const y=Math.sin(i*.8+o.phase)*o.r*.55;
+ if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+ }
+ ctx.stroke();
+ ctx.fillStyle="#ffb3e1";ctx.font="11px Arial";ctx.textAlign="center";
+ ctx.fillText("COLLATZ "+o.value,0,-o.r-8);
+ }
+ ctx.restore();
+ }
+
+ function draw(){
+ ctx.clearRect(0,0,W,H);
+ const bg=ctx.createLinearGradient(0,0,0,H);
+ bg.addColorStop(0,"#030611");bg.addColorStop(1,"#0b1730");
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ for(const st of stars){
+ ctx.fillStyle="rgba(170,225,255,.8)";
+ ctx.fillRect(st.x,st.y,st.size,st.size);
+ }
+
+ for(const o of obstacles)drawObstacle(o);
+ for(const p of particles){
+ ctx.save();
+ ctx.globalAlpha=Math.max(0,p.life/35);
+ ctx.fillStyle=p.color;
+ ctx.fillRect(p.x,p.y,4,4);
+ ctx.restore();
+ }
+
+ if(running || landingMode) drawShip();
+
+ const gx=W/2,gy=H*.15;
+ ctx.save();
+ ctx.shadowBlur=landingMode ? 40 : 24;
+ ctx.shadowColor=landingMode ? "#67ff7a" : "#ffe778";
+ ctx.strokeStyle=landingMode ? "#67ff7a" : "#ffe778";
+ ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(gx,gy,25,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle=landingMode ? "#8effa2" : "#fff0a0";
+ ctx.beginPath();ctx.arc(gx,gy,16,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#70879a";
+ ctx.beginPath();ctx.arc(gx-5,gy-3,4,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=landingMode ? "#053a10" : "white";
+ ctx.font="bold 17px Arial";ctx.textAlign="center";
+ ctx.fillText("1",gx,gy-34);
+ ctx.restore();
+ }
+
+ function loop(now){
+ const dt=Math.min((now-lastTime)/16.667||1,2.5);
+ lastTime=now;
+ update(dt);
+ draw();
+ requestAnimationFrame(loop);
+ }
+
+ addEventListener("keydown",e=>{
+ const k=e.key.toLowerCase();
+ if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();
+ if(landingMode) return;
+ keys[k]=true;
+ if(k==="r")reset();
+ });
+ addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
+ startBtn.addEventListener("click",reset);
+ 
+ // 초기 셋업 순서 변경: 사이즈를 먼저 재고 변수들을 안전하게 생성
+ resize();
+ ship={x:W/2,y:H*.75,vx:0,vy:0};
+ obstacles=[];
+ particles=[];
+ stars=Array.from({length:130},()=>({
+ x:Math.random()*W,y:Math.random()*H,
+ speed:Math.random()*2+0.5,size:Math.random()*2+0.5
+ }));
+
+ running=false;
+ menu.style.display="flex";
+ requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

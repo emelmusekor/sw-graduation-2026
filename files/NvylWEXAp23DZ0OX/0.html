@@ -1,0 +1,412 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COLLATZ RUSH</title>
+<style>
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background: #101522;
+        color: #f4f6ff;
+        font-family: Arial, "Malgun Gothic", sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .game {
+        width: 100%;
+        max-width: 650px;
+        text-align: center;
+    }
+
+    h1 {
+        font-size: 36px;
+        letter-spacing: 3px;
+        margin-bottom: 6px;
+    }
+
+    .subtitle {
+        color: #9ca8c4;
+        margin-bottom: 28px;
+    }
+
+    .panel {
+        background: #1b2335;
+        border: 1px solid #303b55;
+        border-radius: 20px;
+        padding: 25px;
+        margin-bottom: 18px;
+    }
+
+    .label {
+        color: #9ca8c4;
+        font-size: 14px;
+    }
+
+    #current {
+        font-size: clamp(55px, 12vw, 85px);
+        font-weight: bold;
+        margin: 12px 0;
+        color: #72e5ff;
+        overflow-wrap: anywhere;
+    }
+
+    .rule {
+        color: #c5cce0;
+        font-size: 14px;
+        line-height: 1.9;
+    }
+
+    .timer-area {
+        margin: 20px 0;
+    }
+
+    #timerText {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    .timer-bg {
+        width: 100%;
+        height: 12px;
+        background: #30394c;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    #timerBar {
+        width: 100%;
+        height: 100%;
+        background: #54e6a5;
+        transition: width 0.05s linear;
+    }
+
+    .choices {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-top: 20px;
+    }
+
+    button {
+        font: inherit;
+        cursor: pointer;
+        border: none;
+        transition: transform 0.12s, background 0.12s;
+    }
+
+    .choice {
+        background: #29344b;
+        border: 2px solid #3b4966;
+        color: white;
+        border-radius: 14px;
+        min-height: 85px;
+        font-size: clamp(22px, 5vw, 30px);
+        font-weight: bold;
+        overflow-wrap: anywhere;
+        padding: 12px 5px;
+    }
+
+    .choice:hover:not(:disabled) {
+        background: #394967;
+        border-color: #72e5ff;
+        transform: translateY(-2px);
+    }
+
+    button:disabled {
+        cursor: default;
+        opacity: 0.7;
+    }
+
+    .stats {
+        display: flex;
+        justify-content: space-around;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .stat-value {
+        font-size: 24px;
+        font-weight: bold;
+        margin-top: 7px;
+    }
+
+    #message {
+        min-height: 28px;
+        margin: 18px 0 8px;
+        font-weight: bold;
+    }
+
+    .start-btn {
+        width: 100%;
+        background: #72e5ff;
+        color: #101522;
+        font-size: 19px;
+        font-weight: bold;
+        padding: 16px;
+        border-radius: 13px;
+        margin-top: 15px;
+    }
+
+    .start-btn:hover {
+        background: #a0efff;
+    }
+
+    #history {
+        color: #aebbd4;
+        overflow-wrap: anywhere;
+        line-height: 1.9;
+        font-size: 14px;
+        max-height: 130px;
+        overflow-y: auto;
+        text-align: left;
+        margin-top: 12px;
+    }
+
+    .hidden { display: none; }
+
+    @media (max-width: 400px) {
+        .panel { padding: 18px; }
+        h1 { font-size: 29px; }
+    }
+</style>
+</head>
+
+<body>
+<div class="game">
+    <h1>COLLATZ RUSH</h1>
+    <div class="subtitle">5초 안에 다음 숫자를 찾아라!</div>
+
+    <div class="panel">
+        <div class="label">CURRENT NUMBER</div>
+        <div id="current">?</div>
+
+        <div class="rule">
+            짝수 → 2로 나누기<br>
+            홀수 → 3을 곱하고 1 더하기
+        </div>
+
+        <div class="timer-area">
+            <div id="timerText">준비 완료!</div>
+            <div class="timer-bg">
+                <div id="timerBar"></div>
+            </div>
+        </div>
+
+        <div id="choices" class="choices hidden"></div>
+
+        <div id="message">시작 버튼을 눌러 게임을 시작해!</div>
+
+        <button id="startBtn" class="start-btn" onclick="startGame()">
+            GAME START
+        </button>
+
+        <div class="stats">
+            <div>
+                <div class="label">성공 횟수</div>
+                <div id="steps" class="stat-value">0</div>
+            </div>
+            <div>
+                <div class="label">시작 숫자</div>
+                <div id="initial" class="stat-value">-</div>
+            </div>
+            <div>
+                <div class="label">최고 기록</div>
+                <div id="best" class="stat-value">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="label">COLLATZ HISTORY</div>
+        <div id="history">아직 시작하지 않았어.</div>
+    </div>
+</div>
+
+<script>
+    let n = 1;
+    let initialN = 1;
+    let steps = 0;
+    let best = 0;
+    let timeLeft = 5;
+    let timer = null;
+    let running = false;
+    let startedAt = 0;
+    let roundId = 0;
+
+    const $ = id => document.getElementById(id);
+
+    function nextNumber(x) {
+        return x % 2 === 0 ? x / 2 : x * 3 + 1;
+    }
+
+    function startGame() {
+        clearInterval(timer);
+        roundId++;
+        running = false;
+
+        initialN = Math.floor(Math.random() * 100) + 1;
+        n = initialN;
+        steps = 0;
+
+        $("current").textContent = n;
+        $("initial").textContent = initialN;
+        $("steps").textContent = 0;
+        $("history").textContent = n;
+        $("message").textContent = "";
+        $("startBtn").classList.add("hidden");
+        $("choices").classList.remove("hidden");
+
+        if (n === 1) {
+            finishGame(true);
+            return;
+        }
+
+        running = true;
+        newRound();
+    }
+
+    function newRound() {
+        if (!running) return;
+
+        if (n === 1) {
+            finishGame(true);
+            return;
+        }
+
+        roundId++;
+        const thisRound = roundId;
+        const answer = nextNumber(n);
+
+        timeLeft = 5;
+        startedAt = Date.now();
+
+        $("timerText").textContent = "5.0초";
+        $("timerBar").style.width = "100%";
+        $("timerBar").style.background = "#54e6a5";
+        $("current").textContent = n;
+
+        makeChoices(answer);
+
+        clearInterval(timer);
+        timer = setInterval(() => {
+            if (!running || thisRound !== roundId) return;
+
+            timeLeft = Math.max(
+                0,
+                5 - (Date.now() - startedAt) / 1000
+            );
+
+            $("timerText").textContent =
+                timeLeft.toFixed(1) + "초";
+
+            $("timerBar").style.width =
+                (timeLeft / 5 * 100) + "%";
+
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                finishGame(false, "시간 초과! ⏰");
+            } else if (timeLeft <= 1.5) {
+                $("timerBar").style.background = "#ff5f72";
+            }
+        }, 40);
+    }
+
+    function makeChoices(answer) {
+        const options = new Set([answer]);
+
+        // 정답과 다른 숫자 3개 추가
+        while (options.size < 4) {
+            let wrong;
+
+            const mode = Math.floor(Math.random() * 3);
+
+            if (mode === 0) {
+                wrong = answer + (Math.floor(Math.random() * 11) - 5);
+            } else if (mode === 1) {
+                wrong = answer * 2 + Math.floor(Math.random() * 7) - 3;
+            } else {
+                wrong = Math.floor(Math.random() * Math.max(20, answer + 20)) + 1;
+            }
+
+            if (wrong > 0 && wrong !== answer) {
+                options.add(wrong);
+            }
+        }
+
+        const shuffled = [...options].sort(() => Math.random() - 0.5);
+        const area = $("choices");
+        area.innerHTML = "";
+
+        shuffled.forEach(value => {
+            const btn = document.createElement("button");
+            btn.className = "choice";
+            btn.textContent = value;
+            btn.onclick = () => chooseNumber(value, answer);
+            area.appendChild(btn);
+        });
+    }
+
+    function chooseNumber(value, answer) {
+        if (!running) return;
+
+        if (value !== answer) {
+            finishGame(false, `오답! 정답은 ${answer}였어.`);
+            return;
+        }
+
+        clearInterval(timer);
+        roundId++;
+
+        steps++;
+        n = answer;
+
+        $("steps").textContent = steps;
+        $("current").textContent = n;
+        $("history").textContent += " → " + n;
+        $("message").textContent = "정답! ⚡";
+        $("timerText").textContent = "성공!";
+
+        if (n === 1) {
+            finishGame(true);
+            return;
+        }
+
+        newRound();
+    }
+
+    function finishGame(win, reason = "") {
+        running = false;
+        clearInterval(timer);
+        roundId++;
+
+        $("choices").classList.add("hidden");
+        $("startBtn").classList.remove("hidden");
+        $("startBtn").textContent = "PLAY AGAIN";
+
+        if (win) {
+            $("message").textContent =
+                `🎉 CLEAR! ${initialN}에서 ${steps}번 만에 1 도달!`;
+            $("timerText").textContent = "MISSION COMPLETE";
+            $("timerBar").style.width = "100%";
+
+            if (steps > best) {
+                best = steps;
+                $("best").textContent = best;
+            }
+        } else {
+            $("message").textContent = "💥 GAME OVER! " + reason;
+            $("timerText").textContent = "GAME OVER";
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>콜라츠 숫자 머지 (Collatz Merge Game)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Nanum+Gothic+Coding:wght@700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Matter.js Physics Engine -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    
+    <style>
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        body {
+            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0d0f18;
+            color: #ffffff;
+            overflow: hidden;
+        }
+        .code-font {
+            font-family: 'Nanum Gothic Coding', monospace;
+        }
+        /* Custom Glowing Effect */
+        .glow-text-cyan {
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.6), 0 0 20px rgba(6, 182, 212, 0.3);
+        }
+        .glow-text-pink {
+            text-shadow: 0 0 10px rgba(236, 72, 153, 0.6), 0 0 20px rgba(236, 72, 153, 0.3);
+        }
+        .glow-text-amber {
+            text-shadow: 0 0 10px rgba(245, 158, 11, 0.8), 0 0 20px rgba(245, 158, 11, 0.4);
+        }
+        /* Canvas Container */
+        #game-container {
+            position: relative;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.8), inset 0 0 15px rgba(255, 255, 255, 0.05);
+        }
+        /* Floating Combo Banner */
+        .combo-float {
+            animation: floatUpFade 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes floatUpFade {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -20%) scale(0.6) rotate(-3deg);
+            }
+            20% {
+                opacity: 1;
+                transform: translate(-50%, -100%) scale(1.1) rotate(0deg);
+            }
+            80% {
+                opacity: 1;
+                transform: translate(-50%, -150%) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -200%) scale(0.8);
+            }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-center p-2 sm:p-4 select-none">
+
+    <!-- TOP HEADER / HUD -->
+    <div class="w-full max-w-md flex justify-between items-center mb-2 px-2">
+        <div class="flex flex-col">
+            <h1 class="text-xl sm:text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-teal-300 to-pink-500">
+                COLLATZ MERGE
+            </h1>
+            <span class="text-xs text-slate-400 code-font">Collatz Conjecture 3N+1 Physics</span>
+        </div>
+        <button id="btn-sound" class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 hover:bg-slate-700 flex items-center justify-center text-cyan-400 transition-all active:scale-95">
+            <i class="fa-solid fa-volume-high text-lg"></i>
+        </button>
+    </div>
+
+    <!-- MAIN GAME PANEL -->
+    <div class="w-full max-w-md flex flex-col items-center">
+        
+        <!-- ULTIMATE GOAL PROGRESS BAR -->
+        <div class="w-full bg-slate-900/90 border border-amber-500/40 p-2.5 rounded-2xl mb-2 flex flex-col gap-1.5 shadow-lg shadow-amber-950/20">
+            <div class="flex justify-between items-center text-xs">
+                <span class="font-bold text-amber-400 flex items-center gap-1.5 glow-text-amber">
+                    <i class="fa-solid fa-trophy"></i> 궁극 목표: '1' 소멸시키기
+                </span>
+                <span id="ui-goal-text" class="font-black code-font text-amber-300">0 / 10</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+                <div id="ui-goal-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 rounded-full transition-all duration-300 w-0 shadow-sm shadow-amber-400"></div>
+            </div>
+        </div>
+
+        <!-- STATS BAR -->
+        <div class="w-full grid grid-cols-4 gap-2 mb-3 bg-slate-900/80 p-2.5 rounded-2xl border border-slate-800 backdrop-blur-md">
+            <!-- SCORE -->
+            <div class="flex flex-col items-center justify-center">
+                <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">점수</span>
+                <span id="ui-score" class="text-base sm:text-lg font-black text-cyan-400 glow-text-cyan">0</span>
+            </div>
+            <!-- TOTAL MERGES (a) -->
+            <div class="flex flex-col items-center justify-center border-l border-slate-800">
+                <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">합성 수 (a)</span>
+                <span id="ui-merges" class="text-base sm:text-lg font-black text-purple-400">0</span>
+            </div>
+            <!-- MAX NUMBER (b) -->
+            <div class="flex flex-col items-center justify-center border-l border-slate-800">
+                <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">최고 수 (b)</span>
+                <span id="ui-max-num" class="text-base sm:text-lg font-black text-pink-400 glow-text-pink">1</span>
+            </div>
+            <!-- NEXT BALL PREVIEW -->
+            <div class="flex flex-col items-center justify-center border-l border-slate-800 relative">
+                <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">다음 공</span>
+                <div id="ui-next-preview" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-bold text-xs mt-0.5 border border-white/20 shadow-inner">
+                    ?
+                </div>
+            </div>
+        </div>
+
+        <!-- CANVAS GAME CONTAINER -->
+        <div id="game-container" class="w-full h-[500px] sm:h-[540px] bg-slate-950/90 rounded-3xl border-2 border-slate-800 overflow-hidden relative cursor-pointer">
+            <canvas id="game-canvas" class="w-full h-full block"></canvas>
+            
+            <!-- COMBO / NOTIFICATION OVERLAY CONTAINER -->
+            <div id="notification-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+            <!-- START / OVERLAY SCREEN -->
+            <div id="game-overlay" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20 transition-opacity duration-300">
+                <div id="overlay-icon-container" class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-cyan-500 to-pink-500 flex items-center justify-center mb-4 shadow-lg shadow-cyan-500/30">
+                    <i id="overlay-icon" class="fa-solid fa-calculator text-3xl text-white"></i>
+                </div>
+                <h2 id="overlay-title" class="text-2xl font-black mb-2 text-white">콜라츠 숫자 머지</h2>
+                <div id="overlay-desc" class="text-xs sm:text-sm text-slate-300 mb-6 max-w-xs leading-relaxed space-y-2">
+                    <p class="font-semibold text-amber-300 bg-amber-950/40 p-2 rounded-xl border border-amber-500/30">
+                        🏆 <span class="text-amber-400">궁극 목표:</span> '1' 공 10개를 합성·파괴하면 '콜라츠의 신' 승리!
+                    </p>
+                    <p>
+                        <span class="text-pink-400 font-bold">홀수(N) + 홀수(N)</span> &rarr; <span class="text-pink-300 font-mono font-bold">3N + 1</span> (팽창 폭발)<br/>
+                        <span class="text-cyan-400 font-bold">짝수(N) + 짝수(N)</span> &rarr; <span class="text-cyan-300 font-mono font-bold">N / 2</span> (1에 가까워질수록 보너스 점수 폭발!)
+                    </p>
+                </div>
+                <button id="btn-start" class="px-8 py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-sm tracking-wide rounded-2xl shadow-lg shadow-cyan-500/40 active:scale-95 transition-all">
+                    게임 시작
+                </button>
+            </div>
+        </div>
+
+        <!-- FOOTER INFO / RULES BRIEF -->
+        <div class="w-full flex items-center justify-between mt-2.5 px-3 text-[11px] text-slate-400 code-font">
+            <span class="flex items-center gap-1"><i class="fa-solid fa-circle-info text-cyan-400"></i> 짝수: N/2 (1 접근 시 고점수!)</span>
+            <span class="flex items-center gap-1"><i class="fa-solid fa-circle-info text-pink-400"></i> 홀수: 3N+1 (팽창)</span>
+        </div>
+    </div>
+
+    <script>
+        // --- Web Audio API Synth Sound Generator ---
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playPop(freq = 400) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(freq * 1.8, this.ctx.currentTime + 0.08);
+                    
+                    gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.08);
+                } catch(e){}
+            }
+            playMerge(isOdd, num) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    if (isOdd) {
+                        // 홀수: 강렬한 상승 피치
+                        const baseFreq = 200 + Math.min(num * 3, 300);
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(baseFreq, now);
+                        osc.frequency.exponentialRampToValueAtTime(baseFreq * 2.2, now + 0.22);
+                        gain.gain.setValueAtTime(0.25, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+                    } else {
+                        // 짝수: 맑고 부드러운 내림조 아르페지오 (1에 가까울수록 청량)
+                        const pitchBase = 800 - Math.min(num * 15, 500); 
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(pitchBase, now);
+                        osc.frequency.exponentialRampToValueAtTime(pitchBase * 0.7, now + 0.2);
+                        gain.gain.setValueAtTime(0.35, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    }
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(now + 0.22);
+                } catch(e){}
+            }
+            playOneClear() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+                        gain.gain.setValueAtTime(0.3, now + idx * 0.05);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.3);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + idx * 0.05);
+                        osc.stop(now + idx * 0.05 + 0.3);
+                    });
+                } catch(e){}
+            }
+            playVictoryFanfare() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const notes = [523.25, 659.25, 783.99, 1046.50, 880, 1046.50];
+                    const times = [0, 0.12, 0.24, 0.36, 0.52, 0.68];
+                    notes.forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(freq, now + times[idx]);
+                        gain.gain.setValueAtTime(0.2, now + times[idx]);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + times[idx] + 0.3);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + times[idx]);
+                        osc.stop(now + times[idx] + 0.3);
+                    });
+                } catch(e){}
+            }
+            playGameOver() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(200, now);
+                    osc.frequency.linearRampToValueAtTime(60, now + 0.6);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(now + 0.6);
+                } catch(e){}
+            }
+        }
+
+        const sound = new SoundFX();
+
+        // --- Game Color Palette & Number Styling ---
+        const COLOR_MAP = [
+            { bg: ['#f59e0b', '#d97706'], text: '#ffffff' }, // 1 Amber/Gold
+            { bg: ['#38bdf8', '#0284c7'], text: '#ffffff' }, // 2 Light Blue
+            { bg: ['#f472b6', '#db2777'], text: '#ffffff' }, // 3 Pink
+            { bg: ['#34d399', '#059669'], text: '#ffffff' }, // 4 Emerald
+            { bg: ['#fbbf24', '#b45309'], text: '#ffffff' }, // 5 Yellow
+            { bg: ['#a78bfa', '#7c3aed'], text: '#ffffff' }, // 6 Violet
+            { bg: ['#f87171', '#dc2626'], text: '#ffffff' }, // 7 Red
+            { bg: ['#2dd4bf', '#0d9488'], text: '#ffffff' }, // 8 Teal
+            { bg: ['#fb923c', '#ea580c'], text: '#ffffff' }, // 9 Orange
+            { bg: ['#e879f9', '#c026d3'], text: '#ffffff' }, // 10 Fuchsia
+        ];
+
+        function getBallStyle(num) {
+            const index = (Math.abs(num) - 1) % COLOR_MAP.length;
+            return COLOR_MAP[index];
+        }
+
+        function calculateRadius(num) {
+            const minRadius = 18;
+            const maxRadius = 55;
+            if (num <= 1) return minRadius;
+            const scale = Math.log2(num) / 10;
+            return Math.min(minRadius + scale * 18, maxRadius);
+        }
+
+        // --- Main Game Setup ---
+        const container = document.getElementById('game-container');
+        const canvas = document.getElementById('game-canvas');
+
+        let width = container.clientWidth;
+        let height = container.clientHeight;
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const { Engine, Composite, Bodies, Events } = Matter;
+
+        let engine, world;
+        let isPlaying = false;
+        let canDrop = true;
+
+        // Game Stats
+        let score = 0;
+        let totalMerges = 0; // Collatz 'a'
+        let maxNumReached = 1; // Collatz 'b'
+        let onesCleared = 0;
+        const GOAL_ONES = 10;
+
+        let currentDropNum = 2;
+        let nextDropNum = 3;
+        let dropX = width / 2;
+
+        const dangerY = 90;
+        let dangerTimer = 0;
+        const DANGER_LIMIT = 120;
+
+        let particles = [];
+
+        function initEngine() {
+            engine = Engine.create({
+                gravity: { x: 0, y: 1.2 }
+            });
+            world = engine.world;
+            createBoundaries();
+            Events.on(engine, 'collisionStart', handleCollisions);
+        }
+
+        function createBoundaries() {
+            const wallOptions = { isStatic: true, friction: 0.2, restitution: 0.3 };
+            const wallThickness = 60;
+
+            const ground = Bodies.rectangle(width / 2, height + wallThickness / 2 - 10, width * 2, wallThickness, wallOptions);
+            const leftWall = Bodies.rectangle(-wallThickness / 2 + 5, height / 2, wallThickness, height * 2, wallOptions);
+            const rightWall = Bodies.rectangle(width + wallThickness / 2 - 5, height / 2, wallThickness, height * 2, wallOptions);
+
+            Composite.add(world, [ground, leftWall, rightWall]);
+        }
+
+        function getRandomStartNum() {
+            const pool = [2, 3, 4, 5, 6, 7];
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        function spawnNextBall() {
+            currentDropNum = nextDropNum;
+            nextDropNum = getRandomStartNum();
+            updateNextPreviewUI();
+            canDrop = true;
+        }
+
+        function updateNextPreviewUI() {
+            const previewEl = document.getElementById('ui-next-preview');
+            const style = getBallStyle(nextDropNum);
+            previewEl.textContent = nextDropNum;
+            previewEl.style.background = `linear-gradient(135deg, ${style.bg[0]}, ${style.bg[1]})`;
+            previewEl.style.color = style.text;
+        }
+
+        function dropBall() {
+            if (!canDrop || !isPlaying) return;
+            canDrop = false;
+
+            sound.init();
+            sound.playPop(350);
+
+            const radius = calculateRadius(currentDropNum);
+            const clampedX = Math.max(radius + 10, Math.min(width - radius - 10, dropX));
+
+            const ball = Bodies.circle(clampedX, 45, radius, {
+                restitution: 0.35,
+                friction: 0.1,
+                density: 0.002,
+                label: 'ball',
+                customData: {
+                    num: currentDropNum,
+                    radius: radius,
+                    id: Math.random().toString(36).substring(2, 9)
+                }
+            });
+
+            Composite.add(world, ball);
+
+            setTimeout(() => {
+                if (isPlaying) spawnNextBall();
+            }, 600);
+        }
+
+        // --- Collatz Merge Rules & Scoring Logic ---
+        function handleCollisions(event) {
+            if (!isPlaying) return;
+
+            const pairs = event.pairs;
+            for (let i = 0; i < pairs.length; i++) {
+                const { bodyA, bodyB } = pairs[i];
+
+                if (bodyA.label === 'ball' && bodyB.label === 'ball') {
+                    if (bodyA.isMerging || bodyB.isMerging) continue;
+
+                    const dataA = bodyA.customData;
+                    const dataB = bodyB.customData;
+
+                    if (dataA && dataB && dataA.num === dataB.num) {
+                        bodyA.isMerging = true;
+                        bodyB.isMerging = true;
+
+                        const N = dataA.num;
+                        let nextN = 1;
+                        let isOdd = false;
+
+                        const midX = (bodyA.position.x + bodyB.position.x) / 2;
+                        const midY = (bodyA.position.y + bodyB.position.y) / 2;
+
+                        Composite.remove(world, bodyA);
+                        Composite.remove(world, bodyB);
+
+                        totalMerges++;
+
+                        if (N === 1) {
+                            // '1' 파괴 및 소멸
+                            onesCleared++;
+                            score += 1000;
+                            sound.playOneClear();
+                            createParticles(midX, midY, '#f59e0b', 35); // 황금 폭발
+                            showNotification(midX, midY, "✨ PERFECT 1 CLEARED! +1000", "amber");
+
+                            if (onesCleared >= GOAL_ONES) {
+                                triggerVictory();
+                                updateUI();
+                                break;
+                            }
+                        } else if (N % 2 === 0) {
+                            // 짝수 머지: N / 2
+                            nextN = Math.floor(N / 2);
+                            isOdd = false;
+
+                            // [보너스 시스템] 1에 가까울수록(숫자가 작을수록) 고점수 부여!
+                            // 계산식: 500 / nextN (예: 2->1 일 때 500점 보너스!)
+                            const stabilityBonus = Math.round(500 / nextN);
+                            const totalAdded = (N * 10) + stabilityBonus;
+                            score += totalAdded;
+
+                            sound.playMerge(false, nextN);
+                            createParticles(midX, midY, '#38bdf8', 18);
+                            showNotification(midX, midY, `💙 ${N}/2 = ${nextN} (+${stabilityBonus} EVEN BONUS!)`, "cyan");
+                        } else {
+                            // 홀수 머지: 3N + 1
+                            nextN = N * 3 + 1;
+                            isOdd = true;
+
+                            score += (N * 15);
+                            sound.playMerge(true, nextN);
+                            createParticles(midX, midY, '#f472b6', 24);
+                            showNotification(midX, midY, `🔥 3N+1 = ${nextN} (EXPAND!)`, "pink");
+                        }
+
+                        if (nextN > maxNumReached) maxNumReached = nextN;
+
+                        // '1'로 터진 것이 아니면 계속 새 숫자로 합성 생성
+                        if (N !== 1) {
+                            const newRadius = calculateRadius(nextN);
+                            const newBall = Bodies.circle(midX, midY, newRadius, {
+                                restitution: 0.35,
+                                friction: 0.1,
+                                density: 0.002,
+                                label: 'ball',
+                                customData: {
+                                    num: nextN,
+                                    radius: newRadius,
+                                    id: Math.random().toString(36).substring(2, 9)
+                                }
+                            });
+
+                            Composite.add(world, newBall);
+                        }
+
+                        updateUI();
+                        break;
+                    }
+                }
+            }
+        }
+
+        // --- Visual Notifications ---
+        function showNotification(x, y, text, type) {
+            const notifLayer = document.getElementById('notification-layer');
+            const el = document.createElement('div');
+            
+            let bgStyle = 'bg-cyan-600/90 border-cyan-300 shadow-cyan-500/50';
+            if (type === 'pink') bgStyle = 'bg-pink-600/90 border-pink-300 shadow-pink-500/50';
+            if (type === 'amber') bgStyle = 'bg-amber-500/95 border-yellow-200 shadow-amber-500/60 glow-text-amber';
+
+            el.className = `absolute combo-float font-black text-xs sm:text-sm px-3 py-1 rounded-full border shadow-lg whitespace-nowrap text-white ${bgStyle}`;
+            el.style.left = `${Math.max(60, Math.min(width - 60, x))}px`;
+            el.style.top = `${Math.max(40, y)}px`;
+            el.textContent = text;
+
+            notifLayer.appendChild(el);
+            setTimeout(() => el.remove(), 1200);
+        }
+
+        // --- Canvas Particle System ---
+        function createParticles(x, y, color, count = 15) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 7 + 2;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    radius: Math.random() * 4 + 2,
+                    color: color,
+                    alpha: 1,
+                    decay: Math.random() * 0.03 + 0.015
+                });
+            }
+        }
+
+        function updateAndDrawParticles(ctx) {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // --- Render Loop ---
+        function renderCustomCanvas() {
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, width, height);
+
+            // Danger Line
+            ctx.save();
+            ctx.strokeStyle = dangerTimer > 30 ? `rgba(239, 68, 68, ${0.4 + Math.sin(Date.now() / 100) * 0.3})` : 'rgba(239, 68, 68, 0.3)';
+            ctx.setLineDash([8, 6]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, dangerY);
+            ctx.lineTo(width, dangerY);
+            ctx.stroke();
+            ctx.restore();
+
+            // Aim Line & Dropping Ball Ghost
+            if (isPlaying && canDrop) {
+                const radius = calculateRadius(currentDropNum);
+                const clampedX = Math.max(radius + 10, Math.min(width - radius - 10, dropX));
+
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(clampedX, 45);
+                ctx.lineTo(clampedX, height);
+                ctx.stroke();
+                ctx.restore();
+
+                drawBall(ctx, clampedX, 45, radius, currentDropNum, 0.85);
+            }
+
+            // Draw Physics Bodies
+            const bodies = Composite.allBodies(world);
+            let overflowDetected = false;
+
+            bodies.forEach(body => {
+                if (body.label === 'ball') {
+                    const { x, y } = body.position;
+                    const data = body.customData;
+                    if (data) {
+                        drawBall(ctx, x, y, data.radius, data.num);
+
+                        if (y - data.radius < dangerY) {
+                            overflowDetected = true;
+                        }
+                    }
+                }
+            });
+
+            if (overflowDetected) {
+                dangerTimer++;
+                if (dangerTimer >= DANGER_LIMIT) {
+                    triggerGameOver();
+                }
+            } else {
+                dangerTimer = Math.max(0, dangerTimer - 1);
+            }
+
+            updateAndDrawParticles(ctx);
+            requestAnimationFrame(renderCustomCanvas);
+        }
+
+        function drawBall(ctx, x, y, radius, num, alpha = 1.0) {
+            const style = getBallStyle(num);
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+
+            const grad = ctx.createRadialGradient(
+                x - radius * 0.3, y - radius * 0.3, radius * 0.1,
+                x, y, radius
+            );
+            grad.addColorStop(0, style.bg[0]);
+            grad.addColorStop(1, style.bg[1]);
+
+            ctx.shadowColor = style.bg[0];
+            ctx.shadowBlur = num === 1 ? 18 : (num % 2 !== 0 ? 12 : 6);
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = num === 1 ? '#fef08a' : 'rgba(255, 255, 255, 0.4)';
+            ctx.lineWidth = num === 1 ? 2.5 : 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = style.text;
+            ctx.font = `900 ${Math.max(11, radius * 0.85)}px 'Outfit', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(num, x, y + 1);
+
+            ctx.restore();
+        }
+
+        function updateDropX(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            dropX = clientX - rect.left;
+        }
+
+        canvas.addEventListener('mousemove', updateDropX);
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            updateDropX(e);
+        }, { passive: false });
+
+        canvas.addEventListener('click', (e) => {
+            updateDropX(e);
+            dropBall();
+        });
+
+        // --- HUD UI Updater ---
+        function updateUI() {
+            document.getElementById('ui-score').textContent = score.toLocaleString();
+            document.getElementById('ui-merges').textContent = totalMerges;
+            document.getElementById('ui-max-num').textContent = maxNumReached;
+            
+            // Goal UI Progress
+            document.getElementById('ui-goal-text').textContent = `${onesCleared} / ${GOAL_ONES}`;
+            const percent = Math.min(100, (onesCleared / GOAL_ONES) * 100);
+            document.getElementById('ui-goal-bar').style.width = `${percent}%`;
+        }
+
+        function startGame() {
+            Composite.clear(world, false, true);
+            createBoundaries();
+
+            score = 0;
+            totalMerges = 0;
+            maxNumReached = 1;
+            onesCleared = 0;
+            dangerTimer = 0;
+            particles = [];
+            isPlaying = true;
+            canDrop = true;
+
+            nextDropNum = getRandomStartNum();
+            spawnNextBall();
+            updateUI();
+
+            const overlay = document.getElementById('game-overlay');
+            overlay.classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        // --- Victory Condition ---
+        function triggerVictory() {
+            if (!isPlaying) return;
+            isPlaying = false;
+            sound.playVictoryFanfare();
+
+            // 대형 축하 폭죽 연출
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    createParticles(
+                        Math.random() * width, 
+                        Math.random() * (height / 2), 
+                        ['#f59e0b', '#38bdf8', '#f472b6', '#34d399'][i % 4], 
+                        40
+                    );
+                }, i * 200);
+            }
+
+            const overlay = document.getElementById('game-overlay');
+            
+            document.getElementById('overlay-icon-container').className = "w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-400 to-yellow-500 flex items-center justify-center mb-4 shadow-lg shadow-amber-500/50 glow-box-cyan";
+            document.getElementById('overlay-icon').className = "fa-solid fa-crown text-3xl text-slate-950";
+
+            document.getElementById('overlay-title').textContent = "👑 콜라츠의 신! (VICTORY)";
+            document.getElementById('overlay-desc').innerHTML = `
+                축하합니다! 숫자 '1'을 10번 파괴하여 콜라츠 추측을 정복했습니다!<br/>
+                <div class="mt-3 p-3 bg-slate-900 rounded-xl border border-amber-500/40 text-left text-xs space-y-1">
+                    <div>🏆 최종 점수: <span class="font-bold text-amber-400 glow-text-amber">${score.toLocaleString()}</span></div>
+                    <div>🔄 총 합성 횟수 (a): <span class="font-bold text-purple-400">${totalMerges}</span></div>
+                    <div>🔝 도달한 최고 수 (b): <span class="font-bold text-pink-400">${maxNumReached}</span></div>
+                </div>
+            `;
+            document.getElementById('btn-start').textContent = "다시 플레이";
+
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        function triggerGameOver() {
+            if (!isPlaying) return;
+            isPlaying = false;
+            sound.playGameOver();
+
+            const overlay = document.getElementById('game-overlay');
+            
+            document.getElementById('overlay-icon-container').className = "w-16 h-16 rounded-2xl bg-gradient-to-tr from-cyan-500 to-pink-500 flex items-center justify-center mb-4 shadow-lg shadow-cyan-500/30";
+            document.getElementById('overlay-icon').className = "fa-solid fa-calculator text-3xl text-white";
+
+            document.getElementById('overlay-title').textContent = "게임 오버!";
+            document.getElementById('overlay-desc').innerHTML = `
+                상자가 넘쳤습니다!<br/>
+                <div class="mt-3 p-3 bg-slate-900 rounded-xl border border-slate-800 text-left text-xs space-y-1">
+                    <div>✨ '1' 완파 수: <span class="font-bold text-amber-400">${onesCleared} / 10</span></div>
+                    <div>🏆 최종 점수: <span class="font-bold text-cyan-400">${score.toLocaleString()}</span></div>
+                    <div>🔄 총 합성 횟수 (a): <span class="font-bold text-purple-400">${totalMerges}</span></div>
+                    <div>🔝 도달한 최고 수 (b): <span class="font-bold text-pink-400">${maxNumReached}</span></div>
+                </div>
+            `;
+            document.getElementById('btn-start').textContent = "다시 도전";
+
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+            sound.init();
+            startGame();
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            sound.muted = !sound.muted;
+            const icon = document.getElementById('btn-sound').querySelector('i');
+            icon.className = sound.muted ? "fa-solid fa-volume-xmark text-slate-500" : "fa-solid fa-volume-high text-cyan-400";
+        });
+
+        window.addEventListener('resize', () => {
+            width = container.clientWidth;
+            height = container.clientHeight;
+            canvas.width = width;
+            canvas.height = height;
+        });
+
+        initEngine();
+        const runner = Matter.Runner.create();
+        Matter.Runner.run(runner, engine);
+        requestAnimationFrame(renderCustomCanvas);
+    </script>
+</body>
+</html>

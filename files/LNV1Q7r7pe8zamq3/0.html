@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>루팡의 콜라츠 보석 괴도단 (Gem Heist)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js for Audio Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3b82f6;
+            border-radius: 4px;
+        }
+
+        /* Pulse and glow animations */
+        @keyframes pulse-glow {
+            0%, 100% { filter: drop-shadow(0 0 8px rgba(234, 179, 8, 0.8)); transform: scale(1); }
+            50% { filter: drop-shadow(0 0 16px rgba(234, 179, 8, 1)); transform: scale(1.08); }
+        }
+
+        .gem-glow {
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+
+        /* Police siren animation */
+        @keyframes siren-flash {
+            0%, 100% { background-color: rgba(239, 68, 68, 0.25); }
+            50% { background-color: rgba(59, 130, 246, 0.25); }
+        }
+
+        .siren-active {
+            animation: siren-flash 0.8s infinite alternate;
+        }
+
+        /* Canvas rendering pixel crispness */
+        canvas {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col items-center justify-center relative bg-slate-950">
+
+    <!-- Screen Flash Overlay -->
+    <div id="screenFlash" class="pointer-events-none fixed inset-0 z-50 transition-opacity duration-300 opacity-0"></div>
+
+    <!-- MAIN START / AVATAR CUSTOMIZER SCREEN -->
+    <div id="startScreen" class="absolute inset-0 z-40 bg-slate-900/95 backdrop-blur-md flex flex-col items-center justify-center p-4">
+        <div class="max-w-2xl w-full bg-slate-800 border-2 border-slate-700 rounded-2xl shadow-2xl p-6 flex flex-col gap-6 text-center max-h-[95vh] overflow-y-auto">
+            
+            <div class="space-y-1">
+                <span class="px-3 py-1 bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-full text-xs font-bold uppercase tracking-wider">
+                    <i class="fa-solid fa-user-secret mr-1"></i> 대괴도 작전
+                </span>
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-amber-400 font-jua tracking-wide mt-2">
+                    루팡의 콜라츠 보석 암호
+                </h1>
+                <p class="text-slate-400 text-sm">
+                    미로에 숨겨진 10개의 보석을 암호(알고리즘)를 풀어 훔치세요! <br>
+                    3번 실패하면 경찰에게 체포됩니다.
+                </p>
+            </div>
+
+            <!-- Avatar Preview & Customizer -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-900/80 p-5 rounded-xl border border-slate-700/60 items-center">
+                
+                <!-- Avatar Render Display -->
+                <div class="flex flex-col items-center justify-center gap-3">
+                    <div class="text-xs text-slate-400 font-semibold">내 괴도 캐릭터</div>
+                    <div class="relative w-36 h-36 bg-slate-800 border-2 border-amber-500/50 rounded-2xl flex items-center justify-center shadow-inner overflow-hidden">
+                        <canvas id="customizerCanvas" width="128" height="128" class="w-32 h-32"></canvas>
+                    </div>
+                    <span class="text-xs text-amber-400 font-bold bg-amber-400/10 px-3 py-1 rounded-full border border-amber-400/20">
+                        <i class="fa-solid fa-mask mr-1"></i> 준비 완료!
+                    </span>
+                </div>
+
+                <!-- Customizer Controls -->
+                <div class="space-y-3 text-left">
+                    <!-- Skin Color -->
+                    <div>
+                        <label class="text-xs font-bold text-slate-300 mb-1 block">피부색</label>
+                        <div class="flex gap-2" id="skinOptions"></div>
+                    </div>
+
+                    <!-- Hair Color & Style -->
+                    <div>
+                        <label class="text-xs font-bold text-slate-300 mb-1 block">헤어 스타일 & 색상</label>
+                        <div class="flex gap-2 mb-1" id="hairColorOptions"></div>
+                        <div class="flex gap-2" id="hairStyleOptions"></div>
+                    </div>
+
+                    <!-- Outfit Color -->
+                    <div>
+                        <label class="text-xs font-bold text-slate-300 mb-1 block">의상 색상</label>
+                        <div class="flex gap-2" id="outfitOptions"></div>
+                    </div>
+
+                    <!-- Accessories -->
+                    <div>
+                        <label class="text-xs font-bold text-slate-300 mb-1 block">액세서리</label>
+                        <div class="flex gap-2" id="accessoryOptions"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Start Button -->
+            <button id="startGameBtn" class="w-full py-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xl rounded-xl shadow-lg hover:shadow-amber-500/20 transform active:scale-95 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-play"></i> 미로 침투 시작하기
+            </button>
+        </div>
+    </div>
+
+    <!-- TOP HUD BAR -->
+    <header id="hud" class="w-full max-w-4xl px-4 py-2 bg-slate-900/90 border-b border-slate-800 flex justify-between items-center z-20 shadow-md">
+        <!-- Gems Count -->
+        <div class="flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+            <i class="fa-solid fa-gem text-amber-400 text-lg gem-glow"></i>
+            <span class="text-xs text-slate-400 font-bold hidden sm:inline">획득한 보석:</span>
+            <span id="gemCounter" class="text-lg font-black text-amber-300">0 / 10</span>
+        </div>
+
+        <!-- Title / Status -->
+        <div class="font-jua text-slate-300 text-sm hidden md:block">
+            <i class="fa-solid fa-compass text-sky-400 mr-1"></i> 대형 미로 탐색 중
+        </div>
+
+        <!-- Police Alert / Lives -->
+        <div class="flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+            <span class="text-xs text-slate-400 font-bold hidden sm:inline">경찰 경보:</span>
+            <div id="livesContainer" class="flex gap-1">
+                <!-- Hearts/Alerts injected here -->
+            </div>
+        </div>
+    </header>
+
+    <!-- GAME BOARD & CANVAS AREA -->
+    <main class="relative flex-1 w-full flex items-center justify-center overflow-hidden bg-slate-950">
+        <canvas id="gameCanvas" class="block bg-slate-950"></canvas>
+
+        <!-- On-Screen MiniMap -->
+        <div class="absolute top-4 right-4 bg-slate-900/80 border border-slate-700 rounded-xl p-1.5 shadow-xl backdrop-blur-sm z-10 flex flex-col items-center">
+            <div class="text-[10px] text-slate-400 font-bold mb-1 flex items-center gap-1">
+                <i class="fa-solid fa-map text-sky-400"></i> 미니맵
+            </div>
+            <canvas id="miniMapCanvas" width="100" height="100" class="rounded border border-slate-800 bg-slate-950"></canvas>
+        </div>
+
+        <!-- Mobile Virtual D-Pad -->
+        <div class="sm:hidden absolute bottom-4 left-4 z-20 grid grid-cols-3 gap-1 bg-slate-900/80 p-2 rounded-2xl border border-slate-800 backdrop-blur-sm">
+            <div></div>
+            <button id="btnUp" class="w-12 h-12 bg-slate-800 active:bg-amber-500 active:text-slate-950 text-slate-200 rounded-xl flex items-center justify-center text-xl font-bold shadow-md"><i class="fa-solid fa-caret-up"></i></button>
+            <div></div>
+            <button id="btnLeft" class="w-12 h-12 bg-slate-800 active:bg-amber-500 active:text-slate-950 text-slate-200 rounded-xl flex items-center justify-center text-xl font-bold shadow-md"><i class="fa-solid fa-caret-left"></i></button>
+            <button id="btnDown" class="w-12 h-12 bg-slate-800 active:bg-amber-500 active:text-slate-950 text-slate-200 rounded-xl flex items-center justify-center text-xl font-bold shadow-md"><i class="fa-solid fa-caret-down"></i></button>
+            <button id="btnRight" class="w-12 h-12 bg-slate-800 active:bg-amber-500 active:text-slate-950 text-slate-200 rounded-xl flex items-center justify-center text-xl font-bold shadow-md"><i class="fa-solid fa-caret-right"></i></button>
+        </div>
+    </main>
+
+    <!-- GEM QUESTION MODAL (COLLATZ PUZZLE) -->
+    <div id="quizModal" class="hidden absolute inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="max-w-xl w-full bg-slate-900 border-2 border-amber-500/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+            
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-amber-500/20 to-sky-500/20 px-5 py-3 border-b border-slate-800 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-gem text-amber-400 text-xl gem-glow"></i>
+                    <h3 class="font-jua text-amber-300 text-xl">보석 보안 시스템 해제!</h3>
+                </div>
+                <span id="targetNTag" class="bg-sky-500/20 border border-sky-400/40 text-sky-300 px-3 py-1 rounded-full text-xs font-mono font-bold">
+                    시작 숫자 n = ?
+                </span>
+            </div>
+
+            <!-- Modal Content -->
+            <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                
+                <p class="text-sm text-slate-300">
+                    보석을 훔치려면 아래의 <strong class="text-amber-400">파이썬 알고리즘 코드</strong> 실행 결과인 <code class="bg-slate-800 text-amber-300 px-1.5 py-0.5 rounded font-mono">steps</code> 의 값을 정확히 계산하세요!
+                </p>
+
+                <!-- Python Code Display -->
+                <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 font-mono text-xs sm:text-sm text-slate-200 relative overflow-x-auto shadow-inner">
+                    <div class="text-[10px] text-slate-500 mb-2 font-bold uppercase tracking-wider flex justify-between">
+                        <span><i class="fa-brands fa-python text-amber-400"></i> security_system.py</span>
+                        <span class="text-amber-400/80">★ steps는 홀수일 때만 증가!</span>
+                    </div>
+<pre class="text-sky-300"><span class="text-amber-400">n</span> = <span class="text-emerald-400" id="codeNValue">12</span>
+<span class="text-amber-400">steps</span> = <span class="text-purple-400">0</span>
+<span class="text-pink-400">while</span> <span class="text-amber-400">n</span> != <span class="text-purple-400">1</span>:
+    <span class="text-pink-400">if</span> <span class="text-amber-400">n</span> % <span class="text-purple-400">2</span> == <span class="text-purple-400">0</span>:
+        <span class="text-amber-400">n</span> = <span class="text-amber-400">n</span> // <span class="text-purple-400">2</span>
+    <span class="text-pink-400">else</span>:
+        <span class="text-amber-400">n</span> = <span class="text-amber-400">n</span> * <span class="text-purple-400">3</span> + <span class="text-purple-400">1</span>
+        <span class="text-amber-400">steps</span> += <span class="text-purple-400">1</span>
+<span class="text-sky-400">print</span>(<span class="text-amber-400">steps</span>)</pre>
+                </div>
+
+                <!-- Helper Hint Box -->
+                <div class="bg-slate-800/60 p-3 rounded-lg border border-slate-700/50 text-xs text-slate-400 space-y-1">
+                    <div class="font-bold text-slate-300"><i class="fa-solid fa-lightbulb text-amber-400 mr-1"></i> 규칙 힌트</div>
+                    <ul class="list-disc list-inside space-y-0.5 pl-1">
+                        <li>숫자가 <strong class="text-emerald-400">짝수</strong>면 2로 나눕니다. (<code class="text-slate-300">steps</code> 변수는 늘어나지 않음)</li>
+                        <li>숫자가 <strong class="text-pink-400">홀수</strong>면 3을 곱하고 1을 더하며 <strong class="text-amber-300">steps가 1 증가</strong>합니다!</li>
+                    </ul>
+                </div>
+
+                <!-- Input Field -->
+                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                    <div class="relative flex-1">
+                        <input type="number" id="stepsInput" placeholder="최종 steps 값 입력..." 
+                            class="w-full bg-slate-950 border-2 border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-lg font-bold text-amber-300 placeholder-slate-600 outline-none transition"
+                            autocomplete="off" pattern="[0-9]*">
+                    </div>
+                    <button id="submitAnswerBtn" class="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-lg rounded-xl shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-key"></i> 암호 입력
+                    </button>
+                </div>
+
+                <div id="quizFeedback" class="text-center font-bold text-sm min-h-[20px]"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME OVER / WIN MODAL -->
+    <div id="endModal" class="hidden absolute inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-slate-900 border-2 rounded-2xl p-6 text-center space-y-6 shadow-2xl" id="endModalCard">
+            <div id="endIcon" class="text-6xl"></div>
+            <div>
+                <h2 id="endTitle" class="text-3xl font-black font-jua tracking-wide"></h2>
+                <p id="endSubtitle" class="text-slate-400 text-sm mt-2"></p>
+            </div>
+
+            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-left space-y-2 text-sm">
+                <div class="flex justify-between text-slate-400">
+                    <span>훔친 보석:</span>
+                    <strong id="finalGems" class="text-amber-400">0개</strong>
+                </div>
+                <div class="flex justify-between text-slate-400">
+                    <span>오답 횟수:</span>
+                    <strong id="finalWrongs" class="text-rose-400">0회</strong>
+                </div>
+            </div>
+
+            <button id="restartBtn" class="w-full py-3.5 bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-lg rounded-xl shadow-lg transition active:scale-95">
+                <i class="fa-solid fa-rotate-right mr-1"></i> 다시 도전하기
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN GAME SCRIPT -->
+    <script>
+        // --- SOUND EFFECTS USING TONE.JS ---
+        const Sound = {
+            synth: null,
+            init() {
+                try {
+                    this.synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    this.synth.volume.value = -12;
+                } catch(e) { console.log("Audio init fallback"); }
+            },
+            playMove() {
+                if (!this.synth) return;
+                try { this.synth.triggerAttackRelease("C3", "32n", undefined, 0.1); } catch(e){}
+            },
+            playGem() {
+                if (!this.synth) return;
+                try {
+                    const now = Tone.now();
+                    this.synth.triggerAttackRelease("E5", "16n", now);
+                    this.synth.triggerAttackRelease("B5", "16n", now + 0.08);
+                } catch(e){}
+            },
+            playCorrect() {
+                if (!this.synth) return;
+                try {
+                    const now = Tone.now();
+                    this.synth.triggerAttackRelease("C5", "16n", now);
+                    this.synth.triggerAttackRelease("E5", "16n", now + 0.08);
+                    this.synth.triggerAttackRelease("G5", "16n", now + 0.16);
+                    this.synth.triggerAttackRelease("C6", "8n", now + 0.24);
+                } catch(e){}
+            },
+            playWrong() {
+                if (!this.synth) return;
+                try {
+                    const now = Tone.now();
+                    this.synth.triggerAttackRelease("G3", "16n", now);
+                    this.synth.triggerAttackRelease("C3", "8n", now + 0.1);
+                } catch(e){}
+            },
+            playWin() {
+                if (!this.synth) return;
+                try {
+                    const now = Tone.now();
+                    ["C4", "E4", "G4", "C5", "E5", "G5", "C6"].forEach((note, idx) => {
+                        this.synth.triggerAttackRelease(note, "16n", now + idx * 0.08);
+                    });
+                } catch(e){}
+            }
+        };
+
+        // --- AVATAR CUSTOMIZATION CONFIG ---
+        const avatarOptions = {
+            skin: ['#f8d7da', '#f5c6cb', '#e2a362', '#8d5524', '#c68642'],
+            hairColor: ['#1e293b', '#b45309', '#f59e0b', '#dc2626', '#38bdf8', '#a855f7'],
+            hairStyle: ['short', 'spiky', 'long', 'cap'],
+            outfit: ['#0284c7', '#059669', '#dc2626', '#7c3aed', '#ea580c', '#334155'],
+            accessory: ['none', 'glasses', 'sunglasses', 'mask']
+        };
+
+        let currentAvatar = {
+            skin: avatarOptions.skin[0],
+            hairColor: avatarOptions.hairColor[0],
+            hairStyle: avatarOptions.hairStyle[0],
+            outfit: avatarOptions.outfit[0],
+            accessory: avatarOptions.accessory[0]
+        };
+
+        // Render Avatar to Canvas (Reusable)
+        function drawAvatarOnCanvas(ctx, size, config) {
+            ctx.clearRect(0, 0, size, size);
+            const scale = size / 32;
+            ctx.save();
+            ctx.scale(scale, scale);
+
+            // Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath();
+            ctx.ellipse(16, 29, 10, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Body / Outfit
+            ctx.fillStyle = config.outfit;
+            ctx.beginPath();
+            ctx.roundRect(8, 18, 16, 11, 4);
+            ctx.fill();
+
+            // Head (Skin)
+            ctx.fillStyle = config.skin;
+            ctx.beginPath();
+            ctx.arc(16, 13, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hair
+            ctx.fillStyle = config.hairColor;
+            if (config.hairStyle === 'short') {
+                ctx.beginPath();
+                ctx.arc(16, 11, 8.5, Math.PI, Math.PI * 2);
+                ctx.fill();
+            } else if (config.hairStyle === 'spiky') {
+                ctx.beginPath();
+                ctx.moveTo(7, 12);
+                ctx.lineTo(10, 4);
+                ctx.lineTo(14, 7);
+                ctx.lineTo(16, 2);
+                ctx.lineTo(18, 7);
+                ctx.lineTo(22, 4);
+                ctx.lineTo(25, 12);
+                ctx.closePath();
+                ctx.fill();
+            } else if (config.hairStyle === 'long') {
+                ctx.beginPath();
+                ctx.arc(16, 12, 9, Math.PI * 0.8, Math.PI * 2.2);
+                ctx.rect(7, 12, 4, 10);
+                ctx.rect(21, 12, 4, 10);
+                ctx.fill();
+            } else if (config.hairStyle === 'cap') {
+                ctx.fillStyle = config.hairColor;
+                ctx.beginPath();
+                ctx.arc(16, 11, 8.5, Math.PI, Math.PI * 2);
+                ctx.fill();
+                // Cap Visor
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(10, 10, 12, 3);
+            }
+
+            // Eyes
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(13, 13, 1.2, 0, Math.PI * 2);
+            ctx.arc(19, 13, 1.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Accessories
+            if (config.accessory === 'glasses') {
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(11, 11, 4, 3);
+                ctx.strokeRect(17, 11, 4, 3);
+                ctx.beginPath();
+                ctx.moveTo(15, 12); ctx.lineTo(17, 12);
+                ctx.stroke();
+            } else if (config.accessory === 'sunglasses') {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(10, 11, 5, 4);
+                ctx.fillRect(17, 11, 5, 4);
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(10, 12); ctx.lineTo(22, 12);
+                ctx.stroke();
+            } else if (config.accessory === 'mask') {
+                ctx.fillStyle = '#334155';
+                ctx.beginPath();
+                ctx.roundRect(10, 14, 12, 6, 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        // Init Customizer Controls
+        function setupCustomizer() {
+            const createPicker = (containerId, options, key, isColor = true) => {
+                const container = document.getElementById(containerId);
+                container.innerHTML = '';
+                options.forEach(val => {
+                    const btn = document.createElement('button');
+                    btn.className = `w-7 h-7 rounded-full border-2 transition transform hover:scale-110 flex items-center justify-center ${currentAvatar[key] === val ? 'border-amber-400 ring-2 ring-amber-400/50 scale-105' : 'border-slate-600'}`;
+                    
+                    if (isColor) {
+                        btn.style.backgroundColor = val;
+                    } else {
+                        btn.classList.add('bg-slate-800', 'text-[10px]', 'text-slate-300');
+                        btn.innerText = val.slice(0, 3).toUpperCase();
+                    }
+
+                    btn.onclick = () => {
+                        currentAvatar[key] = val;
+                        setupCustomizer(); // re-render buttons selection
+                        updateAvatarPreview();
+                    };
+                    container.appendChild(btn);
+                });
+            };
+
+            createPicker('skinOptions', avatarOptions.skin, 'skin', true);
+            createPicker('hairColorOptions', avatarOptions.hairColor, 'hairColor', true);
+            createPicker('hairStyleOptions', avatarOptions.hairStyle, 'hairStyle', false);
+            createPicker('outfitOptions', avatarOptions.outfit, 'outfit', true);
+            createPicker('accessoryOptions', avatarOptions.accessory, 'accessory', false);
+        }
+
+        function updateAvatarPreview() {
+            const canvas = document.getElementById('customizerCanvas');
+            const ctx = canvas.getContext('2d');
+            drawAvatarOnCanvas(ctx, 128, currentAvatar);
+        }
+
+        // --- GAME LOGIC & MAZE GENERATION ---
+
+        const MAP_SIZE = 35; // 35x35 Grid Map
+        const TILE_SIZE = 48; // Size of each tile in px
+        let map = []; // 0: Floor, 1: Wall
+        let gems = []; // Array of {x, y, n, steps, collected}
+        let player = { x: 1, y: 1, pixelX: 48, pixelY: 48, targetX: 1, targetY: 1, moving: false };
+        let gemsCollected = 0;
+        let wrongCount = 0;
+        const MAX_WRONGS = 3;
+        const TOTAL_GEMS = 10;
+        let activeGem = null;
+        let isGameRunning = false;
+
+        // Calculate Collatz steps according to exact prompt algorithm:
+        // steps increment ONLY on odd numbers (n % 2 != 0)!
+        function calculateCollatzSteps(n) {
+            let temp = n;
+            let steps = 0;
+            while (temp !== 1) {
+                if (temp % 2 === 0) {
+                    temp = Math.floor(temp / 2);
+                } else {
+                    temp = temp * 3 + 1;
+                    steps += 1;
+                }
+            }
+            return steps;
+        }
+
+        // Generate numbers n <= 1000 such that steps <= 30
+        function generateValidCollatzN() {
+            const candidates = [];
+            for (let i = 2; i <= 800; i++) {
+                const s = calculateCollatzSteps(i);
+                if (s >= 1 && s <= 28) { // reachable and within reasonable limit
+                    candidates.push({ n: i, steps: s });
+                }
+            }
+            // Shuffle
+            return candidates.sort(() => Math.random() - 0.5);
+        }
+
+        // Maze Generation (Recursive Backtracking)
+        function generateMaze() {
+            map = Array(MAP_SIZE).fill(null).map(() => Array(MAP_SIZE).fill(1));
+
+            function carve(x, y) {
+                map[y][x] = 0;
+                const dirs = [
+                    [0, -2], [0, 2], [-2, 0], [2, 0]
+                ].sort(() => Math.random() - 0.5);
+
+                for (let [dx, dy] of dirs) {
+                    const nx = x + dx;
+                    const ny = y + dy;
+                    if (nx > 0 && nx < MAP_SIZE - 1 && ny > 0 && ny < MAP_SIZE - 1 && map[ny][nx] === 1) {
+                        map[y + dy / 2][x + dx / 2] = 0;
+                        carve(nx, ny);
+                    }
+                }
+            }
+
+            carve(1, 1);
+
+            // Add extra open paths for fun navigation
+            for (let i = 0; i < MAP_SIZE * 2; i++) {
+                const rx = Math.floor(Math.random() * (MAP_SIZE - 2)) + 1;
+                const ry = Math.floor(Math.random() * (MAP_SIZE - 2)) + 1;
+                map[ry][rx] = 0;
+            }
+
+            // Scatter Gems
+            gems = [];
+            const candidates = generateValidCollatzN();
+            let gemIndex = 0;
+
+            const emptyTiles = [];
+            for (let y = 1; y < MAP_SIZE - 1; y++) {
+                for (let x = 1; x < MAP_SIZE - 1; x++) {
+                    if (map[y][x] === 0 && !(x === 1 && y === 1)) {
+                        emptyTiles.push({ x, y });
+                    }
+                }
+            }
+
+            // Shuffle empty tiles and select locations far apart
+            emptyTiles.sort(() => Math.random() - 0.5);
+
+            for (let tile of emptyTiles) {
+                if (gems.length >= TOTAL_GEMS) break;
+
+                // Ensure distance between gems
+                const clear = gems.every(g => Math.hypot(g.x - tile.x, g.y - tile.y) >= 4);
+                if (clear) {
+                    const problem = candidates[gemIndex % candidates.length];
+                    gems.push({
+                        x: tile.x,
+                        y: tile.y,
+                        n: problem.n,
+                        steps: problem.steps,
+                        collected: false
+                    });
+                    gemIndex++;
+                }
+            }
+        }
+
+        // --- RENDER ENGINE ---
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const miniMapCanvas = document.getElementById('miniMapCanvas');
+        const miniCtx = miniMapCanvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function updateHUD() {
+            document.getElementById('gemCounter').innerText = `${gemsCollected} / ${TOTAL_GEMS}`;
+            
+            const livesContainer = document.getElementById('livesContainer');
+            livesContainer.innerHTML = '';
+            for (let i = 0; i < MAX_WRONGS; i++) {
+                const badge = document.createElement('div');
+                if (i < (MAX_WRONGS - wrongCount)) {
+                    badge.className = 'w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400 flex items-center justify-center text-emerald-400 text-xs font-bold';
+                    badge.innerHTML = '<i class="fa-solid fa-shield-halved"></i>';
+                } else {
+                    badge.className = 'w-6 h-6 rounded-full bg-rose-500/20 border border-rose-500 flex items-center justify-center text-rose-500 text-xs font-bold siren-active';
+                    badge.innerHTML = '<i class="fa-solid fa-lightbulb"></i>';
+                }
+                livesContainer.appendChild(badge);
+            }
+        }
+
+        function render() {
+            if (!isGameRunning) return;
+
+            // Player smooth interpolation
+            const speed = 0.25;
+            player.pixelX += (player.targetX * TILE_SIZE - player.pixelX) * speed;
+            player.pixelY += (player.targetY * TILE_SIZE - player.pixelY) * speed;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Camera offset (Centered on player)
+            const cameraX = canvas.width / 2 - (player.pixelX + TILE_SIZE / 2);
+            const cameraY = canvas.height / 2 - (player.pixelY + TILE_SIZE / 2);
+
+            ctx.save();
+            ctx.translate(cameraX, cameraY);
+
+            // Draw Map Tiles
+            const startCol = Math.max(0, Math.floor(-cameraX / TILE_SIZE));
+            const endCol = Math.min(MAP_SIZE, Math.ceil((-cameraX + canvas.width) / TILE_SIZE));
+            const startRow = Math.max(0, Math.floor(-cameraY / TILE_SIZE));
+            const endRow = Math.min(MAP_SIZE, Math.ceil((-cameraY + canvas.height) / TILE_SIZE));
+
+            for (let r = startRow; r < endRow; r++) {
+                for (let c = startCol; c < endCol; c++) {
+                    const x = c * TILE_SIZE;
+                    const y = r * TILE_SIZE;
+
+                    if (map[r][c] === 1) {
+                        // Cream Color Wall (#FDF5E6 / #F5F5DC)
+                        ctx.fillStyle = '#fdf5e6';
+                        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                        
+                        // Crisp dark/cream border to separate wall blocks clearly
+                        ctx.strokeStyle = '#d6ceb8';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
+
+                        // Subtle Wall Top Highlight
+                        ctx.fillStyle = '#fff9ee';
+                        ctx.fillRect(x, y, TILE_SIZE, 4);
+                    } else {
+                        // Pure White Floor (#FFFFFF)
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                        
+                        // Subtle grid lines so floor tiles and paths are cleanly visible without optical illusions
+                        ctx.strokeStyle = '#e2e8f0';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
+                    }
+                }
+            }
+
+            // Draw Gems
+            const time = Date.now() * 0.005;
+            gems.forEach(g => {
+                if (!g.collected) {
+                    const gx = g.x * TILE_SIZE + TILE_SIZE / 2;
+                    const gy = g.y * TILE_SIZE + TILE_SIZE / 2 + Math.sin(time + g.x) * 4;
+
+                    // Gem Glow
+                    const grad = ctx.createRadialGradient(gx, gy, 2, gx, gy, 20);
+                    grad.addColorStop(0, 'rgba(234, 179, 8, 0.9)');
+                    grad.addColorStop(1, 'rgba(234, 179, 8, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(gx, gy, 20, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Gem Shape (Diamond)
+                    ctx.fillStyle = '#d97706';
+                    ctx.beginPath();
+                    ctx.moveTo(gx, gy - 12);
+                    ctx.lineTo(gx + 10, gy);
+                    ctx.lineTo(gx, gy + 12);
+                    ctx.lineTo(gx - 10, gy);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Highlight
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath();
+                    ctx.moveTo(gx, gy - 12);
+                    ctx.lineTo(gx + 4, gy);
+                    ctx.lineTo(gx, gy + 4);
+                    ctx.lineTo(gx - 4, gy);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            });
+
+            // Draw Player
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 32;
+            tempCanvas.height = 32;
+            const tempCtx = tempCanvas.getContext('2d');
+            drawAvatarOnCanvas(tempCtx, 32, currentAvatar);
+
+            ctx.drawImage(tempCanvas, player.pixelX, player.pixelY, TILE_SIZE, TILE_SIZE);
+
+            ctx.restore();
+
+            // Render Minimap
+            renderMiniMap();
+
+            requestAnimationFrame(render);
+        }
+
+        function renderMiniMap() {
+            const size = miniMapCanvas.width;
+            const scale = size / MAP_SIZE;
+            miniCtx.clearRect(0, 0, size, size);
+
+            for (let r = 0; r < MAP_SIZE; r++) {
+                for (let c = 0; c < MAP_SIZE; c++) {
+                    if (map[r][c] === 1) {
+                        miniCtx.fillStyle = '#fdf5e6';
+                        miniCtx.fillRect(c * scale, r * scale, scale, scale);
+                    } else {
+                        miniCtx.fillStyle = '#ffffff';
+                        miniCtx.fillRect(c * scale, r * scale, scale, scale);
+                    }
+                }
+            }
+
+            // Gems on Minimap
+            miniCtx.fillStyle = '#d97706';
+            gems.forEach(g => {
+                if (!g.collected) {
+                    miniCtx.fillRect(g.x * scale, g.y * scale, scale * 1.5, scale * 1.5);
+                }
+            });
+
+            // Player on Minimap
+            miniCtx.fillStyle = '#0284c7';
+            miniCtx.beginPath();
+            miniCtx.arc(
+                (player.targetX + 0.5) * scale,
+                (player.targetY + 0.5) * scale,
+                scale * 1.2, 0, Math.PI * 2
+            );
+            miniCtx.fill();
+        }
+
+        // --- PLAYER MOVEMENT & COLLISION ---
+
+        function movePlayer(dx, dy) {
+            if (!isGameRunning || activeGem !== null) return;
+
+            const nextX = player.targetX + dx;
+            const nextY = player.targetY + dy;
+
+            if (nextX >= 0 && nextX < MAP_SIZE && nextY >= 0 && nextY < MAP_SIZE) {
+                if (map[nextY][nextX] === 0) {
+                    player.targetX = nextX;
+                    player.targetY = nextY;
+                    Sound.playMove();
+
+                    checkGemCollision(nextX, nextY);
+                }
+            }
+        }
+
+        function checkGemCollision(x, y) {
+            const gem = gems.find(g => g.x === x && g.y === y && !g.collected);
+            if (gem) {
+                Sound.playGem();
+                openQuizModal(gem);
+            }
+        }
+
+        // --- QUIZ & PUZZLE HANDLING ---
+
+        function openQuizModal(gem) {
+            activeGem = gem;
+            document.getElementById('codeNValue').innerText = gem.n;
+            document.getElementById('targetNTag').innerText = `시작 숫자 n = ${gem.n}`;
+            document.getElementById('stepsInput').value = '';
+            document.getElementById('quizFeedback').innerText = '';
+            document.getElementById('quizModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('stepsInput').focus(), 100);
+        }
+
+        function closeQuizModal() {
+            document.getElementById('quizModal').classList.add('hidden');
+            activeGem = null;
+        }
+
+        function submitAnswer() {
+            if (!activeGem) return;
+
+            const inputVal = parseInt(document.getElementById('stepsInput').value, 10);
+            const feedback = document.getElementById('quizFeedback');
+
+            if (isNaN(inputVal)) {
+                feedback.className = "text-amber-400 font-bold";
+                feedback.innerText = "숫자를 입력해주세요!";
+                return;
+            }
+
+            if (inputVal === activeGem.steps) {
+                // Correct Answer
+                Sound.playCorrect();
+                activeGem.collected = true;
+                gemsCollected++;
+                updateHUD();
+                closeQuizModal();
+
+                flashScreen('bg-amber-500/30');
+
+                if (gemsCollected >= TOTAL_GEMS) {
+                    gameWin();
+                }
+            } else {
+                // Wrong Answer
+                Sound.playWrong();
+                wrongCount++;
+                updateHUD();
+                
+                feedback.className = "text-rose-400 font-bold";
+                feedback.innerText = `틀렸습니다! (입력: ${inputVal}) 경보 레벨 상승!`;
+                
+                flashScreen('bg-rose-500/40');
+
+                if (wrongCount >= MAX_WRONGS) {
+                    closeQuizModal();
+                    gameOver();
+                }
+            }
+        }
+
+        function flashScreen(colorClass) {
+            const flash = document.getElementById('screenFlash');
+            flash.className = `pointer-events-none fixed inset-0 z-50 transition-opacity duration-300 opacity-100 ${colorClass}`;
+            setTimeout(() => {
+                flash.classList.add('opacity-0');
+            }, 200);
+        }
+
+        // --- GAME OVER & WIN HANDLERS ---
+
+        function gameWin() {
+            isGameRunning = false;
+            Sound.playWin();
+
+            const modalCard = document.getElementById('endModalCard');
+            modalCard.className = "max-w-md w-full bg-slate-900 border-2 border-amber-500 rounded-2xl p-6 text-center space-y-6 shadow-2xl";
+
+            document.getElementById('endIcon').innerHTML = '<i class="fa-solid fa-trophy text-amber-400 gem-glow"></i>';
+            document.getElementById('endTitle').className = "text-3xl font-black font-jua text-amber-400";
+            document.getElementById('endTitle').innerText = "도망 성공!";
+            document.getElementById('endSubtitle').innerText = "콜라츠 암호를 완벽히 해독하여 모든 보석을 손에 넣었습니다!";
+            
+            document.getElementById('finalGems').innerText = `${gemsCollected} / ${TOTAL_GEMS}`;
+            document.getElementById('finalWrongs').innerText = `${wrongCount}회`;
+
+            document.getElementById('endModal').classList.remove('hidden');
+        }
+
+        function gameOver() {
+            isGameRunning = false;
+
+            const modalCard = document.getElementById('endModalCard');
+            modalCard.className = "max-w-md w-full bg-slate-900 border-2 border-rose-500 rounded-2xl p-6 text-center space-y-6 shadow-2xl";
+
+            document.getElementById('endIcon').innerHTML = '<i class="fa-solid fa-handcuffs text-rose-500 animate-bounce"></i>';
+            document.getElementById('endTitle').className = "text-3xl font-black font-jua text-rose-500";
+            document.getElementById('endTitle').innerText = "경찰에게 체포되었습니다!";
+            document.getElementById('endSubtitle').innerText = "암호 해독 실패로 경보가 울려 경찰서로 이송되었습니다...";
+
+            document.getElementById('finalGems').innerText = `${gemsCollected} / ${TOTAL_GEMS}`;
+            document.getElementById('finalWrongs').innerText = `${wrongCount}회 (최대 3회 초과)`;
+
+            document.getElementById('endModal').classList.remove('hidden');
+        }
+
+        function initGame() {
+            gemsCollected = 0;
+            wrongCount = 0;
+            player.x = 1;
+            player.y = 1;
+            player.targetX = 1;
+            player.targetY = 1;
+            player.pixelX = TILE_SIZE;
+            player.pixelY = TILE_SIZE;
+
+            generateMaze();
+            updateHUD();
+            resizeCanvas();
+
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('endModal').classList.add('hidden');
+            
+            isGameRunning = true;
+            requestAnimationFrame(render);
+        }
+
+        // --- INPUT EVENT LISTENERS ---
+
+        window.addEventListener('keydown', (e) => {
+            if (document.getElementById('quizModal').classList.contains('hidden') === false) {
+                if (e.key === 'Enter') submitAnswer();
+                return;
+            }
+
+            switch(e.key) {
+                case 'ArrowUp': case 'w': case 'W': movePlayer(0, -1); break;
+                case 'ArrowDown': case 's': case 'S': movePlayer(0, 1); break;
+                case 'ArrowLeft': case 'a': case 'A': movePlayer(-1, 0); break;
+                case 'ArrowRight': case 'd': case 'D': movePlayer(1, 0); break;
+            }
+        });
+
+        // Touch Control Buttons
+        document.getElementById('btnUp').onclick = () => movePlayer(0, -1);
+        document.getElementById('btnDown').onclick = () => movePlayer(0, 1);
+        document.getElementById('btnLeft').onclick = () => movePlayer(-1, 0);
+        document.getElementById('btnRight').onclick = () => movePlayer(1, 0);
+
+        document.getElementById('submitAnswerBtn').onclick = submitAnswer;
+        document.getElementById('startGameBtn').onclick = () => {
+            Sound.init();
+            initGame();
+        };
+        document.getElementById('restartBtn').onclick = initGame;
+
+        // Init Customizer on Load
+        window.onload = () => {
+            setupCustomizer();
+            updateAvatarPreview();
+        };
+    </script>
+</body>
+</html>

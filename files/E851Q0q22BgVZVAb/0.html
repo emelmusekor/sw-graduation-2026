@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>비나이로</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;
+  background:#f1f3f5;font-family:"Segoe UI",Arial,sans-serif;color:#20252b;
+}
+.game{
+  width:min(94vw,620px);padding:28px;background:#fff;border-radius:22px;
+  box-shadow:0 12px 40px rgba(0,0,0,.12);text-align:center;
+}
+h1{margin:0 0 6px;font-size:30px}
+.subtitle{margin:0 0 18px;color:#6b7280}
+.rules{
+  margin:0 auto 18px;padding:12px 14px;border-radius:12px;background:#f7f8fa;
+  font-size:14px;line-height:1.6;color:#555;
+}
+.board{
+  width:min(88vw,520px);aspect-ratio:1;margin:0 auto 20px;
+  display:grid;grid-template-columns:repeat(8,1fr);gap:0;
+  background:#d6d6d6;border:2px solid #bfc3c7;border-radius:7px;overflow:hidden;
+}
+.cell{
+  position:relative;border:1px solid #d2d2d2;padding:0;background:#fff;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:background .12s;
+}
+.cell:hover:not(.fixed){background:#f2f5f7}
+.cell:active:not(.fixed) .stone{transform:scale(.92)}
+.stone{
+  width:72%;height:72%;max-width:46px;max-height:46px;
+  border-radius:50%;display:block;
+  box-shadow:inset -3px -4px 6px rgba(0,0,0,.18),inset 2px 2px 5px rgba(255,255,255,.55),2px 3px 5px rgba(0,0,0,.2);
+  transition:transform .08s;
+}
+.stone.black{
+  background:radial-gradient(circle at 32% 28%,#555 0,#252525 38%,#050505 100%);
+}
+.stone.white{
+  background:radial-gradient(circle at 32% 28%,#fff 0,#f4f4f4 45%,#cfcfcf 100%);
+  border:1px solid #aaa;
+}
+.fixed{cursor:default}
+.fixed .stone{box-shadow:inset -3px -4px 6px rgba(0,0,0,.18),inset 2px 2px 5px rgba(255,255,255,.5),2px 3px 5px rgba(0,0,0,.25)}
+.cell.error{background:#ffe1e1;outline:3px solid #ef4444;outline-offset:-3px}
+.buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button.action{
+  border:0;border-radius:12px;padding:12px 20px;font-size:15px;font-weight:700;
+  cursor:pointer;background:#20252b;color:#fff;
+}
+button.action.secondary{background:#e7ebef;color:#30343a}
+button.action:hover{filter:brightness(.95)}
+#status{min-height:28px;margin-top:15px;font-weight:700}
+.success{color:#16a34a}.warning{color:#d97706}.hint{color:#2563eb}
+.legend{margin-top:16px;font-size:13px;color:#777}
+.legend span{display:inline-flex;align-items:center;gap:5px;margin:0 6px}
+.mini{width:14px;height:14px;border-radius:50%;display:inline-block}
+.mini.black{background:#111}.mini.white{background:#eee;border:1px solid #aaa}
+</style>
+</head>
+<body>
+<div class="game">
+  <h1>비나이로</h1>
+  <p class="subtitle">8×8 비나이로 · 바둑돌 모드</p>
+
+  <div class="rules">
+    클릭할 때마다 <b>빈칸 → ⚪ → ⚫ → 빈칸</b>으로 바뀝니다.<br>
+    <b>⚪ = 0 &nbsp;&nbsp; ⚫ = 1</b><br>
+    각 행·열에는 같은 색 돌이 4개씩 들어가며, 같은 돌 3개가 연속될 수 없습니다.
+  </div>
+
+  <div id="board" class="board"></div>
+
+  <div class="buttons">
+    <button class="action" onclick="checkPuzzle()">정답 확인</button>
+    <button class="action secondary" onclick="resetPuzzle()">초기화</button>
+    
+  </div>
+
+  <div id="status"></div>
+  <div class="legend">
+    <span><i class="mini white"></i> 0</span>
+    <span><i class="mini black"></i> 1</span>
+    · 색 돌은 처음부터 주어진 숫자입니다.
+  </div>
+</div>
+
+<script>
+const fixed=[
+  [1,null,1,null,null,null,0,null],
+  [null,null,null,null,0,null,null,null],
+  [null,0,0,null,0,0,null,1],
+  [0,null,null,1,null,null,null,null],
+  [null,null,null,null,null,1,null,null],
+  [null,null,1,null,1,null,null,null],
+  [null,null,null,null,null,null,null,null],
+  [null,0,null,0,null,null,null,0]
+];
+
+const solution=[
+  [1,0,1,0,1,1,0,0],
+  [0,1,1,0,0,1,0,1],
+  [1,0,0,1,0,0,1,1],
+  [0,1,0,1,1,0,1,0],
+  [1,0,1,0,0,1,0,1],
+  [0,1,1,0,1,0,1,0],
+  [0,1,0,1,1,0,0,1],
+  [1,0,0,1,0,1,1,0]
+];
+
+let board=fixed.map(r=>r.slice());
+const boardEl=document.getElementById("board");
+const statusEl=document.getElementById("status");
+
+function render(){
+  boardEl.innerHTML="";
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const btn=document.createElement("button");
+    btn.className="cell";
+    const v=board[r][c];
+
+    if(v!==null){
+      const stone=document.createElement("span");
+      stone.className="stone "+(v===1?"black":"white");
+      btn.appendChild(stone);
+    }
+
+    if(fixed[r][c]!==null){
+      btn.classList.add("fixed");
+      btn.disabled=true;
+    }else{
+      btn.onclick=()=>cycle(r,c);
+    }
+    boardEl.appendChild(btn);
+  }
+}
+
+function cycle(r,c){
+  if(fixed[r][c]!==null)return;
+  if(board[r][c]===null)board[r][c]=0;
+  else if(board[r][c]===0)board[r][c]=1;
+  else board[r][c]=null;
+  statusEl.textContent="";
+  statusEl.className="";
+  render();
+}
+
+function resetPuzzle(){
+  board=fixed.map(r=>r.slice());
+  statusEl.textContent="초기화했어!";
+  statusEl.className="hint";
+  render();
+}
+
+function checkPartialRules(){
+  for(let r=0;r<8;r++)for(let c=0;c<6;c++)
+    if(board[r][c]!==null&&board[r][c]===board[r][c+1]&&board[r][c]===board[r][c+2])return false;
+
+  for(let c=0;c<8;c++)for(let r=0;r<6;r++)
+    if(board[r][c]!==null&&board[r][c]===board[r+1][c]&&board[r][c]===board[r+2][c])return false;
+
+  for(let r=0;r<8;r++){
+    const ones=board[r].filter(x=>x===1).length;
+    const zeros=board[r].filter(x=>x===0).length;
+    if(ones>4||zeros>4)return false;
+  }
+
+  for(let c=0;c<8;c++){
+    let ones=0,zeros=0;
+    for(let r=0;r<8;r++){if(board[r][c]===1)ones++;if(board[r][c]===0)zeros++}
+    if(ones>4||zeros>4)return false;
+  }
+
+  for(let r1=0;r1<8;r1++)if(!board[r1].includes(null))
+    for(let r2=r1+1;r2<8;r2++)
+      if(!board[r2].includes(null)&&board[r1].every((v,c)=>v===board[r2][c]))return false;
+
+  for(let c1=0;c1<8;c1++){
+    const a=board.map(row=>row[c1]);
+    if(a.includes(null))continue;
+    for(let c2=c1+1;c2<8;c2++){
+      const b=board.map(row=>row[c2]);
+      if(!b.includes(null)&&a.every((v,r)=>v===b[r]))return false;
+    }
+  }
+  return true;
+}
+
+function checkPuzzle(){
+  statusEl.className="";
+  if(!checkPartialRules()){
+    statusEl.textContent="⚠️ 규칙에 어긋나는 부분이 있어! 돌 3개 연속이나 같은 행·열 등을 확인해봐.";
+    statusEl.className="warning"; return;
+  }
+
+  let complete=true;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)
+    if(board[r][c]===null)complete=false;
+
+  if(!complete){
+    statusEl.textContent="아직 빈칸이 있어! 계속 풀어봐.";
+    statusEl.className="hint"; return;
+  }
+
+  let correct=true;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)
+    if(board[r][c]!==solution[r][c])correct=false;
+
+  if(correct){
+    statusEl.textContent="🎉 정답! 비나이로 클리어!";
+    statusEl.className="success";
+  }else{
+    statusEl.textContent="❌ 아직 정답이 아니야. 돌 배치를 다시 확인해봐!";
+    statusEl.className="warning";
+  }
+}
+
+render();
+</script>
+</body>
+</html>

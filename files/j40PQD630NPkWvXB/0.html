@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>텐트와 늑대 · 15×15</title>
+<style>
+:root{--bg:#edf4e8;--card:#fff;--ink:#1f2b24;--muted:#637168;--grass:#e2efcf;--grass-line:#bdcdb1;--wolf-bg:#e2e6eb;--tent-bg:#d6e8ff;--bad:#ffe1de;--hint:#ffdd72;--green:#256445;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1000px;margin:22px auto;padding:0 14px}.card{background:var(--card);padding:22px;border-radius:22px;box-shadow:0 12px 34px #263b2514}
+h1{font-size:clamp(24px,4vw,32px);margin:0 0 5px}.sub{margin:0 0 18px;color:var(--muted);line-height:1.5}
+.stats{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:13px}.stat{background:#f3f7f1;border-radius:12px;padding:9px 12px;font-weight:750}.stat b{color:var(--green)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 15px}button{border:0;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--green);color:white}.soft{background:#edf2eb;color:#25352b}.danger{background:#fff0ed;color:#a02d21}.state{margin-left:auto;font-weight:850;color:var(--muted)}
+.board-scroll{overflow:auto;padding:2px 1px 8px}.board{--cell:clamp(27px,3.6vw,38px);display:grid;grid-template-columns:repeat(15,var(--cell));grid-template-rows:repeat(15,var(--cell));gap:2px;background:#afc0a5;padding:3px;border-radius:12px;width:max-content;max-width:100%;margin:0 auto}
+.cell{width:var(--cell);height:var(--cell);display:flex;align-items:center;justify-content:center;background:var(--grass);border:1px solid var(--grass-line);border-radius:5px;font-size:clamp(15px,2.5vw,22px);line-height:1;cursor:pointer;user-select:none;position:relative;transition:filter .1s,transform .1s}.cell:hover:not(.wolf):not(.locked){filter:brightness(.97);transform:translateY(-1px)}.cell.wolf{background:var(--wolf);cursor:default}.cell.tent{background:var(--tent-bg)}.cell.invalid{background:var(--bad);border-color:#e99b93}.cell.hinted{outline:3px solid #e2a900;outline-offset:-3px;box-shadow:inset 0 0 0 2px #fff6ce}.cell.answer{background:#c9f0ce;border-color:#65aa70;cursor:default}.cell.answer .answer-mark{filter:none}.cell.wrong-mark{background:var(--bad);color:#bb3f35}.cell.locked{cursor:default}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;color:var(--muted);font-size:13px}.legend span{display:inline-flex;align-items:center;gap:5px}.rules{margin-top:16px;padding:14px 16px;background:#f5f8f3;border-radius:14px;line-height:1.65;font-size:14px}.notice{font-size:13px;color:var(--muted);margin:12px 0 0}.banner{display:none;margin:0 0 14px;padding:12px 14px;background:#fff3cc;border:1px solid #f0d47a;border-radius:12px;font-weight:800}.banner.show{display:block}
+@media(max-width:520px){.card{padding:14px}.state{width:100%;margin-left:0}.wrap{margin:10px auto}.board{--cell:clamp(23px,5.6vw,31px)}}
+</style>
+</head>
+<body>
+<div class="wrap"><main class="card">
+  <h1>🏕️ 텐트와 늑대 · 15×15</h1>
+  <p class="sub">늑대에게 잡아먹히지 않게 텐트 15개를 안전하게 설치하세요. 새로고침하면 늑대와 정답 배치가 바뀌며, 늑대들은 서로 붙지 않도록 분산 배치됩니다.</p>
+  <div id="lockedBanner" class="banner">🔒 정답을 공개했어요. 이 퍼즐은 더 이상 조작할 수 없습니다. 새로고침하면 새 퍼즐이 시작됩니다.</div>
+  <div class="stats">
+    <div class="stat">목표 텐트 <b>15개</b></div>
+    <div class="stat">현재 설치 <b id="count">0</b>개</div>
+    <div class="stat">남은 자리 <b id="remaining">15</b>개</div>
+    <div class="stat">힌트 <b id="hintsLeft">3</b>개</div>
+  </div>
+  <div class="controls">
+    <button id="checkBtn" class="primary">정답 확인</button>
+    <button id="hintBtn" class="soft">힌트 사용 (3)</button>
+    <button id="revealBtn" class="danger">정답 공개</button>
+    <button id="newBtn" class="soft">새 퍼즐</button>
+    <span id="status" class="state">텐트를 설치하세요.</span>
+  </div>
+  <div class="board-scroll"><div id="board" class="board" aria-label="15 곱하기 15 텐트와 늑대 퍼즐"></div></div>
+  <div class="legend">
+    <span>🐺 늑대</span><span>🏕️ 텐트</span><span>🟡 노란 테두리 = 힌트로 알려준 텐트</span><span>🔴 붉은 칸 = 규칙 위반</span><span>🟩 초록 칸 = 공개된 정답</span>
+  </div>
+  <div class="rules"><b>규칙</b><br>
+    ① 텐트는 늑대 칸에 설치할 수 없습니다.<br>
+    ② 늑대에서 가로·세로·대각선으로 <b>2칸 이내</b>인 칸에는 텐트를 놓을 수 없습니다.<br>
+    ③ 텐트끼리는 상하좌우와 대각선으로 이웃할 수 없습니다.<br>
+    ④ 텐트는 정확히 <b>15개</b> 설치해야 합니다.<br>
+    ⑤ 힌트는 총 <b>3개</b>이며, 사용할 때마다 정답 배치 중 무작위 텐트 한 칸이 자동 공개·설치됩니다.
+  </div>
+  <p class="notice">정답 공개를 누르면 답이 보이고 해당 퍼즐은 잠깁니다. 브라우저 새로고침 또는 ‘새 퍼즐’을 누르면 새로운 늑대 배열로 다시 시작할 수 있습니다.</p>
+</main></div>
+<script>
+(() => {
+  'use strict';
+  const SIZE = 15, TARGET = 15, WOLF_COUNT = 18, MAX_HINTS = 3;
+  const boardEl = document.getElementById('board');
+  const countEl = document.getElementById('count');
+  const remainingEl = document.getElementById('remaining');
+  const hintsLeftEl = document.getElementById('hintsLeft');
+  const hintBtn = document.getElementById('hintBtn');
+  const checkBtn = document.getElementById('checkBtn');
+  const revealBtn = document.getElementById('revealBtn');
+  const newBtn = document.getElementById('newBtn');
+  const statusEl = document.getElementById('status');
+  const lockedBanner = document.getElementById('lockedBanner');
+
+  let wolves = [];
+  let solution = [];
+  let tents = new Set();
+  let hinted = new Set();
+  let hintsLeft = MAX_HINTS;
+  let revealed = false;
+  let puzzleSolved = false;
+
+  const key = (r,c) => `${r},${c}`;
+  const coords = k => k.split(',').map(Number);
+  const cheb = (a,b) => Math.max(Math.abs(a[0]-b[0]), Math.abs(a[1]-b[1]));
+  const allCells = () => {
+    const a=[];
+    for(let r=1;r<=SIZE;r++) for(let c=1;c<=SIZE;c++) a.push([r,c]);
+    return a;
+  };
+  const shuffle = a => {
+    for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+    return a;
+  };
+  const isWolf = (r,c) => wolves.some(w => w[0]===r && w[1]===c);
+  const isSolution = (r,c) => solution.some(p => p[0]===r && p[1]===c);
+  const nearWolf = (r,c) => wolves.some(w => cheb([r,c],w)<=2);
+  const adjacentTent = (r,c,ignoreKey=null) => {
+    for(const k of tents){
+      if(k===ignoreKey) continue;
+      if(cheb([r,c],coords(k))===1) return true;
+    }
+    return false;
+  };
+  function conflicts(r,c,k=key(r,c)){
+    const why=[];
+    if(isWolf(r,c)) why.push('늑대 칸');
+    if(nearWolf(r,c)) why.push('늑대와 2칸 이내');
+    if(adjacentTent(r,c,k)) why.push('다른 텐트와 인접');
+    return why;
+  }
+
+  // 늑대를 서로 붙지 않게 고르고, 한 행에는 최대 2마리만 놓아 시각적으로도 퍼뜨린다.
+  // 늑대는 정답 텐트와 2칸보다 멀리 있어야 하므로 매번 유효한 해답을 기준으로 배치한다.
+  function maxSpacedWolfSet(candidate){
+    const bitCount=n=>{let count=0;while(n){n&=n-1;count++;}return count;};
+    const rowOptions=[];
+    for(let r=1;r<=SIZE;r++){
+      let allowed=0;
+      for(let c=1;c<=SIZE;c++){
+        if(candidate.every(t=>cheb([r,c],t)>2)) allowed |= (1 << (c-1));
+      }
+      const opts=[];
+      for(let mask=0;mask<(1<<SIZE);mask++){
+        // 한 행 최대 2마리, 같은 행에서 서로 붙지 않게 배치
+        if((mask & ~allowed)===0 && (mask & (mask<<1))===0 && bitCount(mask)<=2) opts.push(mask);
+      }
+      rowOptions.push(opts);
+    }
+    let dp=new Map([[0,0]]);
+    const parents=[];
+    for(const opts of rowOptions){
+      const next=new Map(), parent=new Map();
+      for(const mask of opts){
+        let best=-1, bestPrev=0;
+        for(const [prev,score] of dp){
+          const forbidden=prev | (prev<<1) | (prev>>1);
+          if((mask & forbidden)!==0) continue;
+          const total=score+bitCount(mask);
+          if(total>best || (total===best && Math.random()<0.5)){
+            best=total; bestPrev=prev;
+          }
+        }
+        if(best>=0){next.set(mask,best);parent.set(mask,bestPrev);}
+      }
+      dp=next; parents.push(parent);
+    }
+    let mask=0, max=-1;
+    for(const [candidateMask,score] of dp){
+      if(score>max || (score===max && Math.random()<0.5)){max=score;mask=candidateMask;}
+    }
+    const positions=[];
+    for(let row=SIZE-1;row>=0;row--){
+      for(let c=1;c<=SIZE;c++) if(mask & (1<<(c-1))) positions.push([row+1,c]);
+      mask=parents[row].get(mask) ?? 0;
+    }
+    return positions;
+  }
+
+  // 정답 후보를 먼저 만든 뒤, 늑대가 텐트에서 멀고 서로도 붙지 않는 배치만 채택한다.
+  function makePuzzle(){
+    const cells = allCells();
+    for(let attempt=0;attempt<900;attempt++){
+      const candidate=[];
+      for(const cell of shuffle(cells.slice())){
+        if(candidate.every(p=>cheb(p,cell)>1)) candidate.push(cell);
+        if(candidate.length===TARGET) break;
+      }
+      if(candidate.length!==TARGET) continue;
+      const spacedWolves=maxSpacedWolfSet(candidate);
+      if(spacedWolves.length<WOLF_COUNT) continue;
+      solution=candidate.map(p=>p.slice());
+      wolves=shuffle(spacedWolves).slice(0,WOLF_COUNT).map(p=>p.slice());
+      return;
+    }
+    // 넉넉한 횟수로도 조건을 찾지 못했을 때는 새 후보를 계속 생성해 조건을 만족시킨다.
+    while(true){
+      const candidate=[];
+      for(const cell of shuffle(cells.slice())){
+        if(candidate.every(p=>cheb(p,cell)>1)) candidate.push(cell);
+        if(candidate.length===TARGET) break;
+      }
+      if(candidate.length!==TARGET) continue;
+      const spacedWolves=maxSpacedWolfSet(candidate);
+      if(spacedWolves.length>=WOLF_COUNT){
+        solution=candidate.map(p=>p.slice());
+        wolves=shuffle(spacedWolves).slice(0,WOLF_COUNT).map(p=>p.slice());
+        return;
+      }
+    }
+  }
+
+  function setStatus(text,color='var(--muted)'){
+    statusEl.textContent=text;
+    statusEl.style.color=color;
+  }
+
+  function refreshUI(){
+    boardEl.innerHTML='';
+    for(let r=1;r<=SIZE;r++){
+      for(let c=1;c<=SIZE;c++){
+        const k=key(r,c), cell=document.createElement('button');
+        cell.type='button'; cell.className='cell'; cell.setAttribute('aria-label',`${r}행 ${c}열`);
+        if(isWolf(r,c)){
+          cell.classList.add('wolf','locked'); cell.textContent='🐺'; cell.disabled=true;
+        } else if(revealed){
+          cell.classList.add('locked'); cell.disabled=true;
+          if(isSolution(r,c)){
+            cell.classList.add('answer'); cell.textContent='🏕️'; cell.title=`정답 텐트: ${r}행 ${c}열`;
+          } else if(tents.has(k) && !isSolution(r,c)){
+            cell.classList.add('wrong-mark'); cell.textContent='✕'; cell.title='내가 설치했지만 정답 배치에는 없는 칸';
+          }
+        } else {
+          if(tents.has(k)){
+            cell.classList.add('tent'); cell.textContent='🏕️';
+            if(conflicts(r,c,k).length) cell.classList.add('invalid');
+            if(hinted.has(k)) cell.classList.add('hinted');
+          }
+          if(puzzleSolved) cell.disabled=true;
+          else cell.addEventListener('click',()=>toggleTent(r,c));
+        }
+        boardEl.appendChild(cell);
+      }
+    }
+    countEl.textContent=tents.size;
+    remainingEl.textContent=Math.max(0,TARGET-tents.size);
+    hintsLeftEl.textContent=hintsLeft;
+    hintBtn.textContent=`힌트 사용 (${hintsLeft})`;
+    const canHint = !revealed && !puzzleSolved && hintsLeft>0 && solution.some(p=>!tents.has(key(p[0],p[1])));
+    hintBtn.disabled=!canHint;
+    checkBtn.disabled=revealed || puzzleSolved;
+    revealBtn.disabled=revealed;
+    newBtn.disabled=false;
+    if(revealed){
+      lockedBanner.classList.add('show');
+    } else {
+      lockedBanner.classList.remove('show');
+    }
+  }
+
+  function toggleTent(r,c){
+    if(revealed||puzzleSolved||isWolf(r,c)) return;
+    const k=key(r,c);
+    if(hinted.has(k)){ setStatus('힌트로 공개된 텐트는 지울 수 없어요.'); return; }
+    if(tents.has(k)) tents.delete(k);
+    else {
+      if(tents.size>=TARGET){setStatus(`텐트는 최대 ${TARGET}개까지 설치할 수 있어요.`,'var(--red)');return;}
+      tents.add(k);
+    }
+    refreshUI();
+    const bad=allCurrentConflicts();
+    if(bad.length) setStatus(`⚠️ 규칙 위반 텐트 ${bad.length}개`,'var(--red)');
+    else setStatus('배치 중…');
+  }
+
+  function allCurrentConflicts(){
+    const bad=[];
+    for(const k of tents){const [r,c]=coords(k);if(conflicts(r,c,k).length)bad.push(k);}
+    return bad;
+  }
+
+  function useHint(){
+    if(revealed||puzzleSolved||hintsLeft<=0) return;
+    const candidates=solution.filter(([r,c])=>!tents.has(key(r,c)));
+    if(!candidates.length){setStatus('정답 텐트 위치는 모두 이미 설치했어요.');return;}
+    const [r,c]=candidates[Math.floor(Math.random()*candidates.length)];
+    const k=key(r,c);
+    tents.add(k); hinted.add(k); hintsLeft--;
+    refreshUI();
+    setStatus(`💡 힌트 공개: ${r}행 ${c}열에 텐트!`,'#956600');
+  }
+
+  function checkAnswer(){
+    if(revealed||puzzleSolved) return;
+    const bad=allCurrentConflicts();
+    if(bad.length){
+      const first=coords(bad[0]);
+      setStatus(`❌ 규칙 위반 ${bad.length}개 (예: ${first[0]}행 ${first[1]}열)`,'var(--red)');
+      alert(`규칙 위반이 ${bad.length}개 있어요.\n붉게 표시된 텐트를 확인해 보세요.`);
+      return;
+    }
+    if(tents.size!==TARGET){
+      setStatus(`텐트가 ${TARGET-tents.size>0?TARGET-tents.size+'개 더 필요':tents.size-TARGET+'개 초과'}해요.`,'#956600');
+      alert(`안전한 텐트는 현재 ${tents.size}개예요. 정확히 ${TARGET}개를 설치해야 합니다.`);
+      return;
+    }
+    puzzleSolved=true;
+    refreshUI();
+    setStatus('🎉 성공! 텐트 15개를 모두 안전하게 설치했어요.','var(--green)');
+    alert('🎉 성공! 텐트 15개를 안전하게 설치했어요!');
+  }
+
+  function revealAnswer(){
+    if(revealed) return;
+    revealed=true;
+    refreshUI();
+    setStatus('🔒 정답 공개 — 이 퍼즐은 잠겼어요.','#9a4e16');
+  }
+
+  function newPuzzle(){
+    makePuzzle(); tents=new Set(); hinted=new Set(); hintsLeft=MAX_HINTS; revealed=false; puzzleSolved=false;
+    refreshUI(); setStatus('새로운 숲이 생성됐어요. 텐트를 설치하세요.');
+  }
+
+  hintBtn.addEventListener('click',useHint);
+  checkBtn.addEventListener('click',checkAnswer);
+  revealBtn.addEventListener('click',revealAnswer);
+  newBtn.addEventListener('click',newPuzzle);
+  makePuzzle(); refreshUI();
+})();
+</script>
+</body>
+</html>

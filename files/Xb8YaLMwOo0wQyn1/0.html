@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>점프 러너</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101225;color:#f4f6ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;min-height:100vh}
+.wrap{width:min(100%,1000px);padding:18px}.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.title{font-size:clamp(24px,4vw,36px);font-weight:900;letter-spacing:-1px}.sub{color:#aab2d5;font-size:14px}.pill{background:#232846;border:1px solid #3b426b;border-radius:999px;padding:8px 12px;font-size:13px}
+.panel{background:#191d38;border:1px solid #30375e;border-radius:18px;padding:14px;margin:14px 0}.maps{display:flex;gap:8px;flex-wrap:wrap}.mapbtn{background:#252b4c;color:#eaf0ff;border:1px solid #444d7d;border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:750}.mapbtn.active{background:#7457ff;border-color:#a99aff}.mapbtn:hover{filter:brightness(1.15)}
+canvas{display:block;width:100%;aspect-ratio:900/420;background:#171b35;border-radius:16px;border:1px solid #3a4169;touch-action:manipulation}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.action{border:0;border-radius:12px;background:#7457ff;color:white;font-weight:800;padding:12px 18px;cursor:pointer}.action.secondary{background:#2a3154;border:1px solid #46507e}.help{color:#bbc3e7;font-size:14px;line-height:1.6}.stats{display:flex;gap:8px;flex-wrap:wrap}.stats span{background:#202645;padding:8px 11px;border-radius:10px;font-size:13px}.note{font-size:12px;color:#929bc5;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><div><div class="title">NEON HOP</div><div class="sub">리듬을 타고 장애물을 넘어 여러 맵을 정복하자!</div></div><div class="pill">점프: Space / ↑ / 클릭 · 재시작: R</div></div>
+ <div class="panel"><div style="font-weight:800;margin-bottom:10px">맵 선택</div><div class="maps" id="maps"></div></div>
+ <canvas id="game" width="900" height="420" aria-label="점프 게임 화면"></canvas>
+ <div class="controls"><button class="action" id="start">게임 시작</button><button class="action secondary" id="restart">맵 다시 시작</button><div class="stats"><span id="distance">진행도: 0%</span><span id="jumps">점프: 0</span><span id="record">기록: 0%</span></div></div>
+ <div class="panel help"><b>플레이 방법</b><br>• Space / ↑ / 화면 클릭으로 점프해 가시와 블록을 피해 결승선까지 가세요.<br>• 맵마다 속도와 장애물 배치, 배경 색이 달라요. 결승선에 도착하면 다음 맵을 고를 수 있어요.<br>• 이 게임은 네 코드의 <b>3n+1 규칙</b>을 맵 생성에 활용해요. 맵마다 시작 숫자가 다르고, 홀수면 3n+1, 짝수면 2로 나누는 과정을 거쳐 장애물 간격을 만들어요.</div>
+ <div class="note">작동하지 않으면 게임 화면을 한 번 클릭한 뒤 Space를 눌러 보세요.</div>
+</div>
+<script>
+(() => {
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const maps=[
+ {name:'1. 초원',n:7,bg:'#182c3c',ground:'#48d6a0',accent:'#a5ffdc',speed:4.4},
+ {name:'2. 네온 시티',n:11,bg:'#201638',ground:'#ff4fd8',accent:'#ffd2fa',speed:5.0},
+ {name:'3. 얼음 동굴',n:18,bg:'#102a42',ground:'#62d8ff',accent:'#d2f5ff',speed:5.3},
+ {name:'4. 화산',n:23,bg:'#351b26',ground:'#ff754d',accent:'#ffd0a3',speed:5.7},
+ {name:'5. 우주',n:27,bg:'#101329',ground:'#b08cff',accent:'#e3d6ff',speed:6.1}
+];
+let mapIndex=0, running=false, dead=false, won=false, last=0, distance=0, jumps=0, speed=4.5, obstacles=[], particles=[], collatz=[], sequenceIndex=0;
+const player={x:115,y:0,w:30,h:30,vy:0,onGround:true};
+const floorY=340, finishAt=5200;
+const best=Array(maps.length).fill(0);
+function collatzSeq(n){let out=[];for(let i=0;i<80&&n!==1;i++){if(n%2===0)n=Math.floor(n/2);else n=n*3+1;out.push(n);if(n>1000000)break;}return out;}
+function makeMap(){
+ const m=maps[mapIndex];speed=m.speed;distance=0;jumps=0;sequenceIndex=0;dead=false;won=false;running=false;
+ player.y=floorY-player.h;player.vy=0;player.onGround=true;collatz=collatzSeq(m.n);obstacles=[];particles=[];
+ // Collatz values determine the gaps and obstacle shapes.
+ let x=430, idx=0;
+ while(x<finishAt+1000){
+  const val=collatz[idx%Math.max(1,collatz.length)]||m.n;
+  const gap=150+(val%5)*19+(mapIndex%2)*8;
+  x+=gap;
+  const type=(val+idx+mapIndex)%5;
+  if(type===0){obstacles.push({x,w:30,h:38,type:'spike',value:val});}
+  else if(type===1){obstacles.push({x,w:32,h:56,type:'spike',value:val});}
+  else if(type===2){obstacles.push({x,w:38,h:30,type:'block',value:val});}
+  else if(type===3){obstacles.push({x,w:52,h:28,type:'double',value:val});}
+  else {obstacles.push({x,w:30,h:45,type:'spike',value:val});}
+  idx++;
+ }
+ updateUI();draw();
+}
+function updateUI(){
+ document.getElementById('distance').textContent='진행도: '+Math.min(100,Math.floor(distance/finishAt*100))+'%';
+ document.getElementById('jumps').textContent='점프: '+jumps;
+ document.getElementById('record').textContent='기록: '+best[mapIndex]+'%';
+ document.getElementById('start').textContent=won?'완료! 다음 맵 선택':dead?'다시 도전':'게임 시작';
+}
+function draw(){
+ const m=maps[mapIndex],W=canvas.width,H=canvas.height;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle=m.bg;ctx.fillRect(0,0,W,H);
+ // stars / distant skyline
+ for(let i=0;i<48;i++){let x=(i*97-distance*.15%W+W*2)%W,y=22+(i*43)%245;ctx.fillStyle=i%3===0?m.accent:'#ffffff';ctx.globalAlpha=.2+(i%4)*.12;ctx.fillRect(x,y,2,2);}ctx.globalAlpha=1;
+ for(let i=0;i<12;i++){let x=((i*95-distance*.3)%(W+95)+W+95)%(W+95)-50;let h=40+(i*31)%95;ctx.globalAlpha=.12;ctx.fillStyle=m.accent;ctx.fillRect(x,floorY-h,50,h);ctx.globalAlpha=1;}
+ // ground
+ ctx.fillStyle=m.ground;ctx.fillRect(0,floorY,W,H-floorY);ctx.fillStyle=m.accent;ctx.fillRect(0,floorY,W,5);
+ for(let x=-(distance%42);x<W;x+=42){ctx.globalAlpha=.24;ctx.fillStyle=m.bg;ctx.fillRect(x,floorY+20,23,5);ctx.globalAlpha=1;}
+ // finish line
+ let fx=finishAt-distance+player.x;
+ if(fx<W+20){ctx.fillStyle='#fff';ctx.fillRect(fx,floorY-95,5,95);for(let j=0;j<6;j++)for(let k=0;k<3;k++){ctx.fillStyle=(j+k)%2?'#fff':'#20223a';ctx.fillRect(fx+5+j*8,floorY-95+k*10,8,10);}}
+ // obstacles
+ obstacles.forEach((o,i)=>{let x=o.x-distance+player.x;if(x<-100||x>W+100)return;ctx.fillStyle=o.type==='block'?'#ffca58':m.accent;
+ if(o.type==='spike'){ctx.beginPath();ctx.moveTo(x,floorY);ctx.lineTo(x+o.w/2,floorY-o.h);ctx.lineTo(x+o.w,floorY);ctx.closePath();ctx.fill();}
+ else if(o.type==='double'){ctx.fillRect(x,floorY-o.h,o.w,o.h);ctx.fillStyle=m.bg;ctx.fillRect(x+12,floorY-o.h+8,7,7);ctx.fillRect(x+33,floorY-o.h+8,7,7);}
+ else{ctx.fillRect(x,floorY-o.h,o.w,o.h);ctx.fillStyle=m.bg;ctx.fillRect(x+7,floorY-o.h+7,7,7);}
+ // Show the Collatz number that helped determine this obstacle's spacing.
+ const prev=obstacles[i-1];
+ if(prev){const px=prev.x-distance+player.x;const gapCenter=(px+prev.w+x)/2;
+  if(gapCenter>-25&&gapCenter<W+25){ctx.save();ctx.textAlign='center';ctx.font='bold 17px ui-monospace, monospace';ctx.fillStyle=m.accent;ctx.shadowColor=m.accent;ctx.shadowBlur=8;ctx.fillText(String(o.value),gapCenter,floorY-18);ctx.restore();}}
+ });
+ // player glow and cube
+ ctx.save();ctx.shadowColor=m.accent;ctx.shadowBlur=18;ctx.fillStyle='#f7f8ff';ctx.fillRect(player.x,player.y,player.w,player.h);ctx.restore();
+ ctx.fillStyle=m.ground;ctx.fillRect(player.x+6,player.y+7,6,6);ctx.fillRect(player.x+18,player.y+7,6,6);ctx.fillStyle='#17172b';ctx.fillRect(player.x+8,player.y+21,14,3);
+ // overlay
+ if(!running){ctx.fillStyle='rgba(5,7,20,.56)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='900 32px system-ui';ctx.fillText(won?'맵 클리어!':dead?'다시 도전!':'준비됐나요?',W/2,175);ctx.font='16px system-ui';ctx.fillStyle='#d6dcff';ctx.fillText(won?'맵 선택에서 다음 코스를 골라 보세요':dead?'시작 버튼 또는 R 키를 눌러 다시 시작':'시작 버튼을 누르고 점프해 보세요',W/2,210);}
+ ctx.textAlign='left';
+}
+function jump(){if(!running){if(dead||won)return;startGame();}if(player.onGround){player.vy=-12.6;player.onGround=false;jumps++;updateUI();}}
+function startGame(){if(dead||won){makeMap();}running=true;last=performance.now();document.getElementById('start').textContent='플레이 중';}
+function restart(){makeMap();}
+function endGame(win){running=false;dead=!win;won=win;if(win)best[mapIndex]=100;else best[mapIndex]=Math.max(best[mapIndex],Math.floor(distance/finishAt*100));updateUI();draw();}
+function frame(t){
+ if(running){
+  let dt=Math.min(2,(t-last)/16.67||1);last=t;distance+=speed*dt;
+  player.vy+=.68*dt;player.y+=player.vy*dt;
+  if(player.y+player.h>=floorY){player.y=floorY-player.h;player.vy=0;player.onGround=true;}
+  for(const o of obstacles){const x=o.x-distance+player.x;if(x<player.x+player.w&&x+o.w>player.x+4){let top=floorY-(o.h||30);if(player.y+player.h>top+5){endGame(false);break;}}}
+  if(running&&distance>=finishAt)endGame(true);
+  updateUI();draw();
+ }
+ requestAnimationFrame(frame);
+}
+maps.forEach((m,i)=>{const b=document.createElement('button');b.className='mapbtn'+(i===0?' active':'');b.textContent=m.name;b.onclick=()=>{mapIndex=i;document.querySelectorAll('.mapbtn').forEach((x,j)=>x.classList.toggle('active',j===i));makeMap();};document.getElementById('maps').appendChild(b);});
+document.getElementById('start').onclick=()=>{if(won)return; if(dead)makeMap();startGame();};
+document.getElementById('restart').onclick=restart;
+window.addEventListener('keydown',e=>{if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(e.repeat)return;jump();}if(e.code==='KeyR')restart();});
+canvas.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
+makeMap();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

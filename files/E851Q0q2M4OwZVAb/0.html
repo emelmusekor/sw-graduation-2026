@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>노노그램 아쿠아리움 6x6</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        aqua: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            300: '#5eead4',
+                            400: '#2dd4bf',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        },
+                        ocean: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                            800: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #ccfbf1 100%);
+        }
+
+        .nonogram-cell {
+            transition: all 0.12s ease-in-out;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .animate-pop-in {
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.85); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="min-h-screen text-gray-800 flex flex-col justify-between p-3 sm:p-6">
+
+    <div class="max-w-xl mx-auto w-full bg-white/90 backdrop-blur-md rounded-3xl shadow-xl border-2 border-sky-200 p-5 sm:p-7 mb-4">
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b-2 border-sky-100 pb-4 mb-5">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-black text-ocean-800 flex items-center gap-2">
+                    <span>🐠</span> 노노그램 아쿠아리움
+                </h1>
+                <p class="text-xs sm:text-sm text-sky-600 mt-0.5 font-medium">
+                    숫자 힌트를 보고 바닷속 퍼즐을 완성해 보세요! (6x6)
+                </p>
+            </div>
+            <div class="text-right">
+                <span class="inline-block bg-yellow-300 text-yellow-950 text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full shadow-xs">
+                    단일 퍼즐 🧩
+                </span>
+            </div>
+        </div>
+
+        <!-- Dashboard Stat Bar -->
+        <div class="grid grid-cols-2 gap-2.5 mb-5 text-center">
+            <div class="bg-sky-50 rounded-2xl p-2.5 border border-sky-200 shadow-xs flex flex-col justify-center">
+                <span class="text-xs text-sky-600 font-bold mb-0.5">⏱️ 걸린 시간</span>
+                <span id="timer" class="text-lg sm:text-xl font-extrabold font-mono text-ocean-800">00:00</span>
+            </div>
+            <div class="bg-sky-50 rounded-2xl p-2.5 border border-sky-200 shadow-xs flex flex-col justify-center">
+                <span class="text-xs text-sky-600 font-bold mb-0.5">🎨 채운 칸 수</span>
+                <span id="fillCount" class="text-lg sm:text-xl font-extrabold text-ocean-800">0 / 23</span>
+            </div>
+        </div>
+
+        <!-- Tool Mode Selection Switcher -->
+        <div class="flex items-center justify-center gap-2 mb-5 bg-sky-100/70 p-1.5 rounded-2xl border border-sky-200">
+            <button id="modeFill" class="flex-1 py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-ocean-600 text-white shadow-sm">
+                <span class="w-4 h-4 rounded-md bg-ocean-600 border border-white inline-block"></span>
+                <span>칠하기 모드 (파란색)</span>
+            </button>
+            <button id="modeMark" class="flex-1 py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-white text-gray-600 hover:bg-sky-50">
+                <span class="text-red-500 font-black text-sm">✕</span>
+                <span>X 표시 모드 (빈칸)</span>
+            </button>
+        </div>
+
+        <!-- Action Buttons Bar -->
+        <div class="flex items-center justify-between gap-2.5 mb-5">
+            <button id="btnSubmit" class="flex-1 bg-ocean-500 hover:bg-ocean-600 active:scale-[0.98] text-white font-black py-3 px-4 rounded-2xl shadow-md transition text-sm sm:text-base flex items-center justify-center gap-2">
+                <i class="fa-solid fa-circle-check"></i> 정답 확인 (제출)
+            </button>
+            <button id="btnReset" class="bg-yellow-200 hover:bg-yellow-300 active:scale-[0.98] text-yellow-950 font-extrabold py-3 px-4 rounded-2xl transition text-sm sm:text-base shadow-xs">
+                초기화
+            </button>
+        </div>
+
+        <!-- Feedback Banner -->
+        <div id="feedbackBanner" class="hidden mb-4 p-3.5 rounded-2xl text-center font-extrabold text-xs sm:text-sm transition-all shadow-xs"></div>
+
+        <!-- Nonogram Puzzle Grid Area -->
+        <div class="flex justify-center items-center my-2 overflow-x-auto p-1">
+            <div id="nonogramBoard" class="inline-grid gap-1 bg-sky-200 p-3 rounded-2xl border-4 border-sky-300 shadow-inner">
+                <!-- Board will be rendered here -->
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="mt-6 bg-yellow-50/90 border-2 border-yellow-200 rounded-2xl p-4 text-xs text-yellow-950">
+            <h3 class="font-bold text-yellow-900 text-xs sm:text-sm mb-2 flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-info text-yellow-600"></i> 아쿠아리움 노노그램 규칙
+            </h3>
+            <ul class="space-y-1 list-disc list-inside text-yellow-900 font-medium leading-relaxed">
+                <li>상단과 좌측의 숫자 힌트는 해당 줄에 연속해서 칠해져야 하는 <strong>파란 칸의 개수</strong>입니다.</li>
+                <li>숫자가 2개 이상이면(예: <span class="font-bold bg-yellow-200 px-1 rounded">2 3</span>) 숫자의 순서대로 파란 칸 그룹 사이에 <strong>최소 1칸 이상</strong>을 띄워야 합니다.</li>
+                <li>마우스 왼쪽 클릭 또는 터치로 칠하거나 X표시를 변경할 수 있으며, <strong class="text-ocean-700">우클릭</strong>으로 빠른 X 표시가 가능합니다!</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="winModal" class="fixed inset-0 bg-ocean-950/40 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl animate-pop-in border-4 border-yellow-300">
+            <div class="w-16 h-16 bg-yellow-300 text-yellow-950 rounded-full flex items-center justify-center text-3xl mx-auto mb-3 shadow-sm">
+                🎉
+            </div>
+            <h2 class="text-2xl font-black text-ocean-900 mb-1">정답입니다!</h2>
+            <p class="text-xs sm:text-sm text-gray-600 mb-5 font-semibold">완벽하게 퍼즐을 해결했습니다!</p>
+            
+            <div class="bg-sky-50 rounded-2xl p-3.5 mb-5 border border-sky-200">
+                <span class="text-xs text-sky-600 font-bold block mb-0.5">총 소요 시간</span>
+                <span id="finalTime" class="text-2xl font-black text-ocean-800 font-mono">00:00</span>
+            </div>
+
+            <button id="btnRetry" class="w-full bg-ocean-500 hover:bg-ocean-600 text-white font-extrabold py-3.5 px-4 rounded-xl transition shadow-md text-base">
+                다시 도전하기 🔄
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 두 번째 이미지의 정답 패턴
+        const SOLUTION = [
+            [0, 0, 1, 1, 0, 0],
+            [0, 1, 1, 1, 1, 0],
+            [1, 1, 0, 1, 1, 1],
+            [1, 1, 1, 1, 1, 1],
+            [0, 1, 1, 1, 1, 0],
+            [0, 0, 1, 0, 0, 0]
+        ];
+
+        // 이미지 속 힌트
+        const colClues = [[2], [4], [2, 3], [5], [4], [2]];
+        const rowClues = [[2], [4], [2, 3], [6], [4], [1]];
+
+        let userGrid = Array(6).fill(0).map(() => Array(6).fill(0)); // 0: Empty, 1: Filled, 2: Marked X
+        let currentMode = 'fill';
+        let timerInterval = null;
+        let secondsElapsed = 0;
+        let isFinished = false;
+
+        const boardElem = document.getElementById('nonogramBoard');
+        const timerDisplay = document.getElementById('timer');
+        const fillCountDisplay = document.getElementById('fillCount');
+        const feedbackBanner = document.getElementById('feedbackBanner');
+        const winModal = document.getElementById('winModal');
+        const finalTimeDisplay = document.getElementById('finalTime');
+
+        const modeFillBtn = document.getElementById('modeFill');
+        const modeMarkBtn = document.getElementById('modeMark');
+        const btnSubmit = document.getElementById('btnSubmit');
+        const btnReset = document.getElementById('btnReset');
+        const btnRetry = document.getElementById('btnRetry');
+
+        function initGame() {
+            userGrid = Array(6).fill(0).map(() => Array(6).fill(0));
+            isFinished = false;
+            
+            hideFeedback();
+            winModal.classList.add('hidden');
+
+            resetTimer();
+            startTimer();
+            renderBoard();
+            updateStats();
+        }
+
+        function renderBoard() {
+            if (!boardElem) return;
+            boardElem.innerHTML = '';
+            boardElem.style.gridTemplateColumns = `repeat(7, minmax(0, 1fr))`;
+
+            // Top-left icon cell
+            const topLeft = document.createElement('div');
+            topLeft.className = 'w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center bg-sky-300/60 rounded-xl font-bold text-sky-700 text-xs';
+            topLeft.innerHTML = '🌊';
+            boardElem.appendChild(topLeft);
+
+            // Column Header Hints
+            for (let c = 0; c < 6; c++) {
+                const colHeader = document.createElement('div');
+                colHeader.className = 'w-10 h-12 sm:w-12 sm:h-14 flex flex-col justify-end items-center pb-1 text-ocean-900 font-black text-xs sm:text-sm bg-sky-100 rounded-xl border border-sky-200 leading-tight';
+                colHeader.innerHTML = colClues[c].map(num => `<span>${num}</span>`).join('');
+                boardElem.appendChild(colHeader);
+            }
+
+            // Rows with Row Hints and Interactive Cells
+            for (let r = 0; r < 6; r++) {
+                const rowHeader = document.createElement('div');
+                rowHeader.className = 'w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-end pr-2 gap-1 text-ocean-900 font-black text-xs sm:text-sm bg-sky-100 rounded-xl border border-sky-200';
+                rowHeader.innerHTML = rowClues[r].map(num => `<span>${num}</span>`).join(' ');
+                boardElem.appendChild(rowHeader);
+
+                for (let c = 0; c < 6; c++) {
+                    const state = userGrid[r][c];
+                    const cellBtn = document.createElement('button');
+                    cellBtn.className = `nonogram-cell w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center border border-sky-200 shadow-2xs font-black text-base`;
+
+                    if (state === 1) {
+                        cellBtn.classList.add('bg-ocean-600', 'text-white', 'border-ocean-700', 'shadow-xs', 'scale-[0.96]');
+                        cellBtn.innerHTML = '<i class="fa-solid fa-droplet text-xs text-sky-200"></i>';
+                    } else if (state === 2) {
+                        cellBtn.classList.add('bg-white', 'text-red-500');
+                        cellBtn.innerHTML = '<i class="fa-solid fa-xmark text-lg"></i>';
+                    } else {
+                        cellBtn.classList.add('bg-white', 'hover:bg-sky-50');
+                    }
+
+                    cellBtn.addEventListener('click', () => handleCellClick(r, c));
+                    cellBtn.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        handleCellRightClick(r, c);
+                    });
+
+                    boardElem.appendChild(cellBtn);
+                }
+            }
+        }
+
+        function handleCellClick(r, c) {
+            if (isFinished) return;
+            hideFeedback();
+
+            if (currentMode === 'fill') {
+                userGrid[r][c] = userGrid[r][c] === 1 ? 0 : 1;
+            } else {
+                userGrid[r][c] = userGrid[r][c] === 2 ? 0 : 2;
+            }
+
+            renderBoard();
+            updateStats();
+        }
+
+        function handleCellRightClick(r, c) {
+            if (isFinished) return;
+            hideFeedback();
+
+            userGrid[r][c] = userGrid[r][c] === 2 ? 0 : 2;
+
+            renderBoard();
+            updateStats();
+        }
+
+        function updateStats() {
+            let filled = 0;
+            let target = 23; // 총 칠해지는 칸 수
+
+            for (let r = 0; r < 6; r++) {
+                for (let c = 0; c < 6; c++) {
+                    if (userGrid[r][c] === 1) filled++;
+                }
+            }
+
+            fillCountDisplay.textContent = `${filled} / ${target}`;
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                timerDisplay.textContent = formatTime(secondsElapsed);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+        }
+
+        function resetTimer() {
+            stopTimer();
+            secondsElapsed = 0;
+            timerDisplay.textContent = '00:00';
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function formatTimeKorean(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            if (m > 0) return `${m}분 ${s}초`;
+            return `${s}초`;
+        }
+
+        function checkAnswer() {
+            for (let r = 0; r < 6; r++) {
+                for (let c = 0; c < 6; c++) {
+                    const isFilled = userGrid[r][c] === 1;
+                    const shouldBeFilled = SOLUTION[r][c] === 1;
+
+                    if (isFilled !== shouldBeFilled) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        function showFeedback(msg, isSuccess = false) {
+            feedbackBanner.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'bg-sky-100', 'text-ocean-900');
+            if (isSuccess) {
+                feedbackBanner.classList.add('bg-sky-100', 'text-ocean-900', 'border', 'border-sky-300');
+            } else {
+                feedbackBanner.classList.add('bg-red-100', 'text-red-800', 'border', 'border-red-200');
+            }
+            feedbackBanner.textContent = msg;
+        }
+
+        function hideFeedback() {
+            feedbackBanner.classList.add('hidden');
+        }
+
+        // Mode Switchers
+        modeFillBtn.addEventListener('click', () => {
+            currentMode = 'fill';
+            modeFillBtn.className = 'flex-1 py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-ocean-600 text-white shadow-sm';
+            modeMarkBtn.className = 'flex-1 py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-white text-gray-600 hover:bg-sky-50';
+        });
+
+        modeMarkBtn.addEventListener('click', () => {
+            currentMode = 'mark';
+            modeMarkBtn.className = 'flex-1 py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-red-500 text-white shadow-sm';
+            modeFillBtn.className = 'flex-1 py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-white text-gray-600 hover:bg-sky-50';
+        });
+
+        // Action Buttons
+        btnSubmit.addEventListener('click', () => {
+            if (isFinished) return;
+
+            if (checkAnswer()) {
+                isFinished = true;
+                stopTimer();
+                const timeStr = formatTimeKorean(secondsElapsed);
+                
+                showFeedback(`정답입니다! 🎉 정답을 맞춰 퍼즐을 완벽히 해결했습니다!`, true);
+
+                finalTimeDisplay.textContent = timeStr;
+                
+                setTimeout(() => {
+                    winModal.classList.remove('hidden');
+                }, 300);
+            } else {
+                showFeedback('오답입니다. 다시 생각해보세요! 🐠', false);
+            }
+        });
+
+        btnReset.addEventListener('click', () => {
+            userGrid = Array(6).fill(0).map(() => Array(6).fill(0));
+            hideFeedback();
+            renderBoard();
+            updateStats();
+        });
+
+        btnRetry.addEventListener('click', () => {
+            initGame();
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initGame();
+        });
+    </script>
+</body>
+</html>

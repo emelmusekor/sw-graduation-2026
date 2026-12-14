@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자석 노노그램 — 새 버전</title>
+<style>
+:root{--cell:36px;--bg:#f3f6fb;--ink:#172033;--line:#cbd3df;--tile:#283548;--n:#e94b4b;--s:#3478e5;--good:#16834b;--warn:#b45309}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif}
+main{max-width:1100px;margin:auto;padding:20px}
+h1{font-size:clamp(24px,4vw,34px);margin:0 0 5px}
+p{line-height:1.5}.muted{color:#58677a;margin:0 0 16px}
+.panel{background:#fff;border:1px solid #dce3ec;border-radius:15px;padding:15px;margin-bottom:14px;box-shadow:0 4px 14px #1b2b4308}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;border:1px solid #c7d0dc;border-radius:9px;background:#fff;color:var(--ink);padding:9px 12px}
+button{cursor:pointer}button.primary{background:#172033;color:white;border-color:#172033}button:focus-visible,select:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:13px;color:#4a596c}
+.swatch{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.mainlayout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start}
+.playpanel{overflow:auto}.puzzle{width:max-content;margin:0 auto;--cell:36px}
+.topclues{display:grid;grid-template-columns:56px max-content;align-items:end}
+.corner{width:56px;height:82px}
+.colclues{display:grid;grid-template-columns:repeat(var(--n),var(--cell));height:82px}
+.colclue{width:var(--cell);display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px;font-size:12px;line-height:1.25;text-align:center}
+.cluepair{display:flex;flex-direction:column;gap:3px;min-width:12px}
+.clue-n{color:#c51f35;font-weight:700}
+.clue-s{color:#1558c0;font-weight:700}
+.boardrow{display:grid;grid-template-columns:56px max-content}
+.rowclues{display:grid;grid-template-rows:repeat(var(--n),var(--cell))}
+.rowclue{height:var(--cell);display:flex;align-items:center;justify-content:flex-end;padding-right:7px;white-space:nowrap;font-size:12px}
+.row-clue-wrap{display:flex;align-items:center;gap:4px}
+.board{display:grid;grid-template-columns:repeat(var(--n),var(--cell));grid-template-rows:repeat(var(--n),var(--cell));width:max-content;touch-action:pan-x pan-y;user-select:none}
+.cell{width:var(--cell);height:var(--cell);min-width:0;min-height:0;border:1px solid var(--line);border-radius:0;padding:0;margin:0;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:850;font-size:16px;cursor:pointer;position:relative}
+.cell.n{background:#fff0f0;color:#c51f35;border:2px solid #e94b4b;font-weight:950;text-shadow:0 0 1px #fff}.cell.s{background:#edf4ff;color:#1558c0;border:2px solid #3478e5;font-weight:950;text-shadow:0 0 1px #fff}.cell.x{background:#f7f8fa;color:#8a96a6;font-size:17px}
+.cell.tileL{border-left:3px solid var(--tile)}.cell.tileR{border-right:3px solid var(--tile)}.cell.tileT{border-top:3px solid var(--tile)}.cell.tileB{border-bottom:3px solid var(--tile)}
+.cell.problem{outline:3px solid #f59e0b;outline-offset:-3px;z-index:2}
+.cell:focus-visible{outline:3px solid #111827;outline-offset:-3px;z-index:3}
+.status{min-height:64px;padding:11px;border-radius:10px;background:#f5f7fa;line-height:1.5;font-size:14px}
+.status.success{background:#e8f8ee;color:#14532d}.status.error{background:#fff1f1;color:#991b1b}
+.counts{font-weight:700;margin:10px 0;padding:10px;border:1px solid #e0e6ee;border-radius:10px;font-size:14px}
+.help{font-size:13px;line-height:1.65;color:#536174}
+.cluekey{font-size:12px;color:#68778a;margin-top:7px}
+@media(max-width:780px){main{padding:10px}.mainlayout{grid-template-columns:1fr}.panel{padding:11px}.puzzle{--cell:30px}.colclues{height:74px}.corner{height:74px}.rowclues{grid-template-rows:repeat(var(--n),var(--cell))}.rowclue{height:var(--cell)}.cell{font-size:14px}.colclue,.rowclue{font-size:11px}.topclues,.boardrow{grid-template-columns:48px max-content}.corner{width:48px}}
+</style>
+</head>
+<body>
+<main>
+<h1>🧲 자석 노노그램</h1>
+<p class="muted">두 칸으로 이루어진 자석 타일을 보고 N극과 S극을 배치하세요. 새 퍼즐마다 타일 배치가 달라집니다.</p>
+<section class="panel">
+ <div class="toolbar">
+  <label for="size">크기 </label>
+  <select id="size"><option value="4">4 × 4</option><option value="6" selected>6 × 6</option><option value="8">8 × 8</option><option value="10">10 × 10</option><option value="12">12 × 12</option></select>
+  <button class="primary" id="check">체크하기</button><button id="new">새 퍼즐</button><button id="reset">초기화</button>
+ </div>
+ <div class="legend"><span style="color:#c51f35;font-weight:800"><i class="swatch" style="background:#fff0f0;border:2px solid #e94b4b"></i>N극</span><span style="color:#1558c0;font-weight:800"><i class="swatch" style="background:#edf4ff;border:2px solid #3478e5"></i>S극</span><span><i class="swatch" style="background:#f7f8fa;border:1px solid #cbd3df"></i>X 표시</span><span>굵은 선은 자석 타일의 경계</span></div>
+</section>
+<div class="mainlayout">
+ <section class="panel playpanel">
+  <div class="puzzle" id="puzzle">
+   <div class="topclues"><div class="corner"></div><div id="colClues" class="colclues"></div></div>
+   <div class="boardrow"><div id="rowClues" class="rowclues"></div><div id="board" class="board"></div></div>
+  </div>
+ </section>
+ <aside class="panel">
+  <h3 style="margin:0 0 10px">플레이 정보</h3>
+  <div id="status" class="status">칸을 채운 다음 <b>체크하기</b>를 눌러 보세요.</div>
+  <div id="counts" class="counts">N극 0개 · S극 0개</div>
+  <p class="help"><b>조작</b><br>왼쪽 클릭: 빈칸 → N극 → S극 → 빈칸<br>오른쪽 클릭: X 표시<br>왼쪽 버튼을 누른 채 드래그: 같은 표시로 칠하기</p>
+  <p class="help"><b>규칙</b><br>굵은 선으로 나뉜 타일은 두 칸입니다. 각 타일은 N극+S극 한 쌍이거나 두 칸 모두 비어 있어야 합니다. 같은 극은 가로나 세로로 맞닿을 수 없습니다. 위·왼쪽 숫자는 각각 N극 개수와 S극 개수입니다.</p>
+  <p class="cluekey">색상 표기: N극 글씨는 빨강, S극 글씨는 파랑. 행 숫자는 왼쪽(N)·오른쪽(S), 열 숫자는 위쪽(N)·아래쪽(S)</p>
+</aside>
+</div>
+</main>
+<script>
+(() => {
+'use strict';
+const el=id=>document.getElementById(id);
+let size=6, tileOf=[], answer=[], marks=[], xs=[], rowGoal=[], colGoal=[], dragging=false, dragMode=null, visited=new Set();
+const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function makeTiling(){
+ const total=size*size, ids=shuffle(Array.from({length:total},(_,i)=>i)), used=new Uint8Array(total), pairs=[];
+ function backtrack(done){
+  if(done===total)return true;
+  let chosen=-1, choices=null, min=5;
+  for(const id of ids){
+   if(used[id])continue;
+   const r=Math.floor(id/size),c=id%size;
+   const ns=[[r,c+1],[r+1,c],[r,c-1],[r-1,c]]
+    .filter(([rr,cc])=>rr>=0&&rr<size&&cc>=0&&cc<size&&!used[rr*size+cc])
+    .map(([rr,cc])=>rr*size+cc);
+   if(ns.length<min){min=ns.length;chosen=id;choices=ns;if(min===1)break;}
+  }
+  if(chosen<0||!choices||!choices.length)return false;
+  for(const other of shuffle(choices)){
+   used[chosen]=used[other]=1;pairs.push([chosen,other]);
+   if(backtrack(done+2))return true;
+   pairs.pop();used[chosen]=used[other]=0;
+  }
+  return false;
+ }
+ if(!backtrack(0)){pairs.length=0;for(let r=0;r<size;r++)for(let c=0;c<size;c+=2)pairs.push([r*size+c,r*size+c+1]);}
+ return pairs;
+}
+function createPuzzle(){
+ size=Number(el('size').value);
+ const pairs=makeTiling();
+ tileOf=Array(size*size).fill(-1);
+ pairs.forEach((p,t)=>p.forEach(i=>tileOf[i]=t));
+ answer=Array(size*size).fill(0);
+ const tileOrder=shuffle(pairs.map((_,i)=>i));
+ for(const t of tileOrder){
+  if(Math.random()<0.24)continue;
+  for(const i of pairs[t]){
+   const r=Math.floor(i/size),c=i%size;
+   answer[i]=((r+c)%2===0)?1:2;
+  }
+ }
+ marks=Array(size*size).fill(0);xs=Array(size*size).fill(false);
+ rowGoal=Array.from({length:size},(_,r)=>[0,0]);
+ colGoal=Array.from({length:size},()=>[0,0]);
+ for(let r=0;r<size;r++)for(let c=0;c<size;c++){
+  const v=answer[r*size+c];if(v===1){rowGoal[r][0]++;colGoal[c][0]++;}if(v===2){rowGoal[r][1]++;colGoal[c][1]++;}
+ }
+ render();
+ setStatus('새 퍼즐이 준비됐어요. 굵은 선으로 타일을 구분해 보세요.','');
+}
+function render(){
+ const cellSize=size>=10?29:size>=8?32:size>=6?36:42;
+ document.documentElement.style.setProperty('--cell',cellSize+'px');
+ const board=el('board'), rows=el('rowClues'), cols=el('colClues');
+ board.innerHTML='';rows.innerHTML='';cols.innerHTML='';
+ board.style.setProperty('--n',size);rows.style.setProperty('--n',size);cols.style.setProperty('--n',size);
+ 
+ for(let r=0;r<size;r++){
+  const d=document.createElement('div');
+  d.className='rowclue';
+  const wrap=document.createElement('div');
+  wrap.className='row-clue-wrap';
+  
+  const nSpan=document.createElement('span');
+  nSpan.className='clue-n';
+  nSpan.textContent=rowGoal[r][0];
+  
+  const dot=document.createElement('span');
+  dot.textContent='·';
+  dot.style.color='#68778a';
+  
+  const sSpan=document.createElement('span');
+  sSpan.className='clue-s';
+  sSpan.textContent=rowGoal[r][1];
+  
+  wrap.append(nSpan, dot, sSpan);
+  d.appendChild(wrap);
+  d.title='N극 개수 · S극 개수';
+  rows.appendChild(d);
+ }
+ 
+ for(let c=0;c<size;c++){
+  const d=document.createElement('div');d.className='colclue';
+  const p=document.createElement('div');p.className='cluepair';
+  const n=document.createElement('span');n.className='clue-n';n.textContent=colGoal[c][0];
+  const s=document.createElement('span');s.className='clue-s';s.textContent=colGoal[c][1];
+  p.append(n,s);d.appendChild(p);cols.appendChild(d);
+ }
+ 
+ for(let i=0;i<size*size;i++){
+  const r=Math.floor(i/size),c=i%size, cell=document.createElement('button');
+  cell.type='button';cell.className='cell';cell.dataset.i=i;cell.setAttribute('aria-label',`${r+1}행 ${c+1}열`);
+  if(c===0||tileOf[i]!==tileOf[i-1])cell.classList.add('tileL');
+  if(c===size-1||tileOf[i]!==tileOf[i+1])cell.classList.add('tileR');
+  if(r===0||tileOf[i]!==tileOf[i-size])cell.classList.add('tileT');
+  if(r===size-1||tileOf[i]!==tileOf[i+size])cell.classList.add('tileB');
+  cell.addEventListener('mousedown',e=>{
+   e.preventDefault();
+   if(e.button===2){dragging=true;dragMode='x';visited=new Set();paintX(i);}
+   else if(e.button===0){dragging=true;dragMode=marks[i]===0?1:marks[i]===1?2:0;visited=new Set();paint(i);}
+  });
+  cell.addEventListener('mouseenter',()=>{if(dragging){if(dragMode==='x')paintX(i);else paint(i);}});
+  cell.addEventListener('contextmenu',e=>e.preventDefault());
+  board.appendChild(cell);
+ }
+ document.onmouseup=()=>{dragging=false;dragMode=null;visited.clear();};
+ document.ondragstart=e=>e.preventDefault();
+ updateAll();
+}
+function paint(i){if(visited.has(i))return;visited.add(i);marks[i]=dragMode;xs[i]=false;updateCell(i);updateCounts();}
+function paintX(i){if(visited.has(i))return;visited.add(i);marks[i]=0;xs[i]=true;updateCell(i);updateCounts();}
+function updateCell(i){
+ const c=el('board').children[i];c.classList.toggle('n',marks[i]===1);c.classList.toggle('s',marks[i]===2);c.classList.toggle('x',xs[i]);
+ c.classList.remove('problem');c.textContent=marks[i]===1?'N':marks[i]===2?'S':xs[i]?'×':'';
+}
+function updateAll(){for(let i=0;i<marks.length;i++)updateCell(i);updateCounts();}
+function updateCounts(){el('counts').textContent=`N극 ${marks.filter(v=>v===1).length}개 · S극 ${marks.filter(v=>v===2).length}개`;}
+function setStatus(message,type){el('status').className='status'+(type?' '+type:'');el('status').textContent=message;}
+function check(){
+ const bad=new Set(), issues=[];
+ const groups=new Map();
+ tileOf.forEach((t,i)=>{if(!groups.has(t))groups.set(t,[]);groups.get(t).push(i);});
+ for(const cells of groups.values()){
+  if(cells.length!==2){cells.forEach(i=>bad.add(i));continue;}
+  const [a,b]=cells.map(i=>marks[i]);
+  if(!((a===0&&b===0)||(a===1&&b===2)||(a===2&&b===1)))cells.forEach(i=>bad.add(i));
+ }
+ for(let r=0;r<size;r++)for(let c=0;c<size;c++){
+  const i=r*size+c;if(!marks[i])continue;
+  for(const [dr,dc] of [[1,0],[0,1]]){
+   const rr=r+dr,cc=c+dc;if(rr>=size||cc>=size)continue;
+   const j=rr*size+cc;if(marks[j]===marks[i]){bad.add(i);bad.add(j);}
+  }
+ }
+ let rowsOK=true,colsOK=true;
+ for(let r=0;r<size;r++){let n=0,s=0;for(let c=0;c<size;c++){const v=marks[r*size+c];if(v===1)n++;if(v===2)s++;}if(n!==rowGoal[r][0]||s!==rowGoal[r][1])rowsOK=false;}
+ for(let c=0;c<size;c++){let n=0,s=0;for(let r=0;r<size;r++){const v=marks[r*size+c];if(v===1)n++;if(v===2)s++;}if(n!==colGoal[c][0]||s!==colGoal[c][1])colsOK=false;}
+ const exact=marks.every((v,i)=>v===answer[i]);
+ el('board').querySelectorAll('.cell').forEach((c,i)=>c.classList.toggle('problem',bad.has(i)));
+ if(exact){setStatus('정답입니다! 자석 배치와 모든 행·열 숫자가 맞아요. 🎉','success');return;}
+ if(bad.size)issues.push(`타일 짝 규칙 또는 같은 극 인접 위반: 표시된 ${bad.size}칸을 확인하세요.`);
+ if(!rowsOK)issues.push('행의 N극·S극 개수가 목표와 다릅니다.');
+ if(!colsOK)issues.push('열의 N극·S극 개수가 목표와 다릅니다.');
+ if(!bad.size&&rowsOK&&colsOK)issues.push('행·열 숫자와 자석 규칙은 맞지만 정답 배치와 다릅니다.');
+ if(!issues.length)issues.push('아직 정답이 아닙니다. X 표시는 정답으로 계산되지 않아요.');
+ setStatus(issues.join(' '),bad.size||!rowsOK||!colsOK?'error':'');
+}
+el('check').addEventListener('click',check);
+el('new').addEventListener('click',createPuzzle);
+el('reset').addEventListener('click',()=>{marks=Array(size*size).fill(0);xs=Array(size*size).fill(false);updateAll();setStatus('초기화했어요. 다시 풀어 보세요.','');});
+el('size').addEventListener('change',createPuzzle);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#board'))e.preventDefault();});
+createPuzzle();
+})();
+</script>
+</body>
+</html>
