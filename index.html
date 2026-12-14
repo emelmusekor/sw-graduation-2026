@@ -263,6 +263,8 @@ button.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .cks li.t b{border-color:var(--coral);color:var(--coral)}
 .cks li.x b{border-style:dashed}
 .cks small{display:block;color:var(--muted);font-size:.86rem}
+.grad{margin:14px auto 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;font-size:.95rem}.grad b{color:var(--coral)}
+.gradlist{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.gradlist a{display:block;padding:9px 13px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none}.gradlist a b{color:var(--green);margin-right:6px}.gradlist a:hover{border-color:var(--green)}
 .cls{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:.93rem}
 .cls summary{cursor:pointer;color:var(--ink)}
 .cls p{margin:8px 0}
@@ -404,6 +406,7 @@ button.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
       $('#stats').innerHTML = [[list.length + '명', '졸업생'], [new Set(list.map((x) => x.school)).size + '곳', '함께 모인 학교'], ['28번', '월요일 수업 (회당 3시간)'], [sum('diary').toLocaleString() + '편', '알고리즘 일기'], [sum('solved').toLocaleString() + '개', '일기에 기록한 푼 문제']]
         .map(([n, l]) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
       $('#grid').innerHTML = list.map((s) => `<button class="card" type="button" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span>${esc(s.school)} · ${esc(s.group)}</span><i>일기 ${s.diary}회 · 문제 ${s.solved}개</i></button>`).join('');
+      try { if (!window.GRAD) window.GRAD = await (await fetch('data/grad.json')).json(); let gl = $('#gradlist'); if (!gl) { gl = document.createElement('div'); gl.id = 'gradlist'; $('#grid').insertAdjacentElement('afterend', gl); } gl.innerHTML = `<h3 style="margin:26px 0 0">졸업 과제</h3><ul class="gradlist">${list.map((s) => { const g = window.GRAD[s.id]; return g ? `<li><a href="${esc(g.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(s.name)}</b>${esc(g.title)}</a></li>` : ''; }).join('')}</ul>`; } catch (_) {}
       $('#grid').querySelectorAll('.card').forEach((c) => c.addEventListener('click', () => { location.hash = c.dataset.id; }));
     }
   }
@@ -414,11 +417,13 @@ button.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
     $('#pick').classList.add('hidden'); $('#app').classList.remove('hidden');
     $('#view').innerHTML = '<p class="note">불러오는 중…</p>';
     const d = await (await fetch('data/' + id + '.json')).json();
+    let gr = null; try { if (!window.GRAD) window.GRAD = await (await fetch('data/grad.json')).json(); gr = window.GRAD[id]; } catch (_) {}
     $('#view').innerHTML = `
       <div class="cover">
         <div class="k">2026 석정초 지역공동 SW영재학급</div>
         <h2>${esc(d.name)}</h2>
         <div class="meta">${esc(d.school)} · ${esc(d.group)}</div>
+        ${gr ? `<div class="grad noprint"><b>졸업 과제</b><span>${esc(gr.title)}</span><a class="lk" href="${esc(gr.url)}" target="_blank" rel="noopener noreferrer">작품 열기</a><a class="lk" href="${esc(gr.post)}" target="_blank" rel="noopener noreferrer">패들렛 게시물</a></div>` : ''}
         ${TREE}
       </div>
       <div class="tabs noprint" id="tabs"><button type="button" data-t="cards">활동 카드</button><button type="button" data-t="report">성장 리포트</button></div>
@@ -528,7 +533,6 @@ button.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
         ${cks}
         <div class="fb"><h4>${none ? '선생님 메모' : '선생님이 본 것'}</h4>${md2(c.feedback)}</div>
         ${c.try ? `<div class="tryb"><h4>지금 해 본다면</h4>${md2(c.try)}</div>` : ''}
-        ${cls}
         ${better}
       </article>`;
     }).join('');
