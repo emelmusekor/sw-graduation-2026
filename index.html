@@ -531,14 +531,13 @@ button.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
         <div class="embed hidden"></div>
         ${c.said ? `<blockquote class="said"><span>내가 쓴 말</span>${esc(c.said)}</blockquote>` : ''}
         ${cks}
-        <div class="fb"><h4>${none ? '선생님 메모' : '선생님이 본 것'}</h4>${md2(c.feedback)}</div>
         ${c.try ? `<div class="tryb"><h4>지금 해 본다면</h4>${md2(c.try)}</div>` : ''}
         ${better}
       </article>`;
     }).join('');
     return `<section class="cards" data-id="${esc(id)}">
       <div class="cbar">
-        <p class="cnote">활동마다 실제 게시물 캡처와 링크를 모았고, 16명을 같은 기준으로 봤어요. 캡처를 누르면 크게 보여요.</p>
+        <p class="cnote">활동마다 실제 게시물 캡처와 링크를 모았어요. 캡처를 누르면 크게 보여요.</p>
         <div class="prog"><span id="progt"></span><i><b id="progb"></b></i></div>
         <div class="filters">${chips}</div>
         <div class="tl">${tl}</div>
