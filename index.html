@@ -247,6 +247,28 @@ button.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .embed iframe{width:100%;height:min(70vh,620px);border:1px solid var(--line);border-radius:12px;background:#000}
 .said{margin:4px 0 12px;padding:10px 16px;border-left:4px solid var(--coral);background:light-dark(#fff6f2,#2a1d19);border-radius:0 12px 12px 0;font-family:var(--serif);white-space:pre-line}
 .said span{display:block;font-family:var(--sans);font-size:.75rem;font-weight:700;color:var(--coral);margin-bottom:2px}
+.act{margin:0;font-size:.8rem;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.acard.none{background:var(--paper);border-style:dashed}
+.acard.none h3{color:var(--muted)}
+.nosub{display:inline-block;margin:0 0 8px;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink);font-size:.8rem;font-weight:700}
+.tryb{margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--green-soft);font-size:.95rem}
+.tryb h4{margin:0 0 4px;font-size:.85rem;color:var(--green)}
+.tryb p{margin:0}
+.cks{margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.cks h4{margin:0 0 6px;font-size:.85rem;color:var(--green)}
+.cks ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.cks li{display:grid;grid-template-columns:3.6em 1fr;gap:8px;font-size:.92rem;align-items:baseline}
+.cks b{font-size:.75rem;text-align:center;border-radius:6px;padding:1px 0;border:1px solid var(--line);color:var(--muted);background:var(--card)}
+.cks li.o b{background:var(--green);border-color:var(--green);color:#fff}
+.cks li.t b{border-color:var(--coral);color:var(--coral)}
+.cks li.x b{border-style:dashed}
+.cks small{display:block;color:var(--muted);font-size:.86rem}
+.cls{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:.93rem}
+.cls summary{cursor:pointer;color:var(--ink)}
+.cls p{margin:8px 0}
+.cls ul{margin:0 0 6px;padding-left:1.1em}
+.cls li{margin:2px 0}
+.cls li.me{font-weight:700;color:var(--green)}
 .fb h4,.cmp h4{margin:0 0 4px;font-size:.85rem;color:var(--green)}
 .fb p{margin:0 0 8px}
 .ai-btn{width:100%;margin-top:6px;padding:11px;border-radius:12px;border:1.5px dashed var(--green);background:transparent;color:var(--green);font-weight:700;text-align:left}
@@ -270,7 +292,7 @@ button.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 #lb img{max-width:94vw;max-height:82vh;border-radius:10px;background:#fff}
 #lb .row{display:flex;gap:8px;align-items:center;color:#fff;font-size:.9rem}
 #lb .row button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:8px 14px}
-@media print{.tabs,.cbar,.lks,.chk,.embed,.ai-btn,.aino{display:none!important}.ai.hidden{display:block!important}.pane.hidden{display:block!important}.acard{break-inside:avoid-page}.shots{flex-wrap:wrap;overflow:visible}}
+@media print{.cls:not([open])>*:not(summary){display:block}.tabs,.cbar,.lks,.chk,.embed,.ai-btn,.aino{display:none!important}.ai.hidden{display:block!important}.pane.hidden{display:block!important}.acard{break-inside:avoid-page}.shots{flex-wrap:wrap;overflow:visible}}
 </style>
 
 <section id="pick">
@@ -451,7 +473,8 @@ button.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
     const done = new Set(JSON.parse(localStorage.getItem(doneKey) || '[]'));
     const areas = AREAS.filter((a) => cards.some((c) => (LK[c.lesson] || {}).area === a));
     const months = {}; cards.forEach((c, i) => { const m = +c.date.slice(5, 7); (months[m] ||= []).push(i); });
-    const chips = [['all', '전체'], ['s1', '1학기'], ['s2', '2학기'], ...areas.map((a) => ['a:' + a, a])]
+    const nSub = cards.filter((c) => c.slot && c.status !== '없음').length, nSlot = cards.filter((c) => c.slot).length;
+    const chips = [['all', '전체'], ...(nSlot && nSub < nSlot ? [['sub', '낸 것'], ['none', '안 낸 것']] : []), ['s1', '1학기'], ['s2', '2학기'], ...areas.map((a) => ['a:' + a, a])]
       .map(([k, t], i) => `<button type="button" class="chip f${i ? '' : ' on'}" data-f="${esc(k)}">${esc(t)}</button>`).join('');
     const tl = Object.keys(months).map(Number).sort((a, b) => a - b)
       .map((m) => `<button type="button" class="mo" data-i="${months[m][0]}"><b>${m}월</b><span>${'●'.repeat(Math.min(months[m].length, 5))}</span></button>`).join('');
@@ -482,22 +505,36 @@ button.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
             ${c.better.why ? `<p class="why"><b>달라진 점</b> ${esc(c.better.why)}</p>` : ''}
             <p class="aino">AI가 쓴 예시예요. 정답이 아니라 다음에 낼 때 참고할 한 가지 방법이에요.</p>
           </div></div>` : '';
-      return `<article class="acard${done.has(i) ? ' done' : ''}" id="card-${i}" data-sem="${sem}" data-area="${esc(ls ? ls.area : '')}">
+      const none = c.status === '없음';
+      const MK = {'○': ['o', '했어요'], '△': ['t', '조금'], '×': ['x', '아직'], '-': ['n', '못 봤어요']};
+      const cks = !none && c.checks && c.checks.length ? `<div class="cks"><h4>16명 모두 같은 기준으로 봤어요</h4><ul>${c.checks.map((k) => { const m = MK[k.mark] || MK['-']; return `<li class="${m[0]}"><b>${m[1]}</b><span>${esc(k.label)}${k.note ? `<small>${esc(k.note)}</small>` : ''}</span></li>`; }).join('')}</ul></div>` : '';
+      const cls = c.cls ? `<details class="cls"><summary>우리 반은 어떻게 했을까 · 16명 중 ${c.cls.n}명이 냈어요</summary>
+          ${c.cls.note ? `<p>${esc(c.cls.note)}</p>` : ''}
+          ${c.cls.types && c.cls.types.length ? `<ul>${c.cls.types.map((x) => `<li${x.me ? ' class="me"' : ''}>${esc(x.name)} ${x.n}명${x.desc ? ' · ' + esc(x.desc) : ''}${x.me ? ' ← 내 방식' : ''}</li>`).join('')}</ul>` : ''}
+        </details>` : '';
+      return `<article class="acard${done.has(i) ? ' done' : ''}${none ? ' none' : ''}" id="card-${i}" data-sem="${sem}" data-area="${esc(ls ? ls.area : '')}">
         <div class="ac-top"><span class="ac-date">${esc(dlabel(c.date))}</span>${ls ? `<span class="chip area">${esc(ls.area)}</span>` : ''}${c.kind ? `<span class="chip kind">${esc(c.kind)}</span>` : ''}
           <label class="chk"><input type="checkbox" data-i="${i}"${done.has(i) ? ' checked' : ''}> 돌아봤어요</label></div>
+        ${c.slotTitle ? `<p class="act">${esc(c.slotTitle)}</p>` : ''}
         <h3>${esc(c.title)}</h3>
-        ${lessonBox}
+        ${none ? '<p class="nosub">낸 것 없음</p>' : ''}
+        ${c.task ? `<details class="lesson"><summary><span>과제</span> ${esc(ls ? dlabel(ls.date) + ' · ' + ls.title : '')}</summary><p>${esc(c.task)}</p>${ls ? `<p>${esc(ls.what)}</p>` : ''}
+          ${ls && ls.links.length ? `<p class="ll">${ls.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join('')}</p>` : ''}
+          ${ls && ls.shots.length ? `<div class="shots sm">${ls.shots.map((s) => `<button type="button" class="shot" data-src="${esc(s.src)}" data-cap="선생님이 올린 수업 자료"><img loading="lazy" src="${esc(s.src)}" alt="수업 자료 캡처"></button>`).join('')}</div>` : ''}</details>` : lessonBox}
         ${shots.length ? `<div class="shots">${shots.map((s) => `<button type="button" class="shot" data-src="${esc(s.src)}" data-cap="${esc(s.cap)}"><img loading="lazy" src="${esc(s.src)}" alt="${esc(c.title)} 캡처" width="${s.w}" height="${s.h}"></button>`).join('')}</div>` : ''}
         ${links ? `<div class="lks">${links}</div>` : ''}
         <div class="embed hidden"></div>
         ${c.said ? `<blockquote class="said"><span>내가 쓴 말</span>${esc(c.said)}</blockquote>` : ''}
-        <div class="fb"><h4>선생님 피드백</h4>${md2(c.feedback)}</div>
+        ${cks}
+        <div class="fb"><h4>${none ? '선생님 메모' : '선생님이 본 것'}</h4>${md2(c.feedback)}</div>
+        ${c.try ? `<div class="tryb"><h4>지금 해 본다면</h4>${md2(c.try)}</div>` : ''}
+        ${cls}
         ${better}
       </article>`;
     }).join('');
     return `<section class="cards" data-id="${esc(id)}">
       <div class="cbar">
-        <p class="cnote">수업마다 무엇을 했고 무엇을 냈는지, 실제 게시물 캡처와 링크로 모았어요. 캡처를 누르면 크게 보여요.</p>
+        <p class="cnote">${nSlot ? `졸업생 16명은 모두 같은 ${nSlot}가지 활동을 했어요. 그 가운데 ${nSub}가지를 냈어요. ` : ''}활동마다 실제 게시물 캡처와 링크를 모았고, 16명을 같은 기준으로 봤어요. 캡처를 누르면 크게 보여요.</p>
         <div class="prog"><span id="progt"></span><i><b id="progb"></b></i></div>
         <div class="filters">${chips}</div>
         <div class="tl">${tl}</div>
@@ -521,7 +558,7 @@ button.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
       root.querySelectorAll('.chip.f').forEach((x) => x.classList.toggle('on', x === b));
       const f = b.dataset.f;
       root.querySelectorAll('.acard').forEach((a) => {
-        const show = f === 'all' || f === a.dataset.sem || (f.startsWith('a:') && f.slice(2) === a.dataset.area);
+        const show = f === 'all' || f === a.dataset.sem || (f === 'sub' && !a.classList.contains('none')) || (f === 'none' && a.classList.contains('none')) || (f.startsWith('a:') && f.slice(2) === a.dataset.area);
         a.classList.toggle('hidden', !show);
       });
     }));
