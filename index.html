@@ -405,7 +405,7 @@ button.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
       const sum = (k) => list.reduce((t, x) => t + (x[k] || 0), 0);
       $('#stats').innerHTML = [[list.length + '명', '졸업생'], [new Set(list.map((x) => x.school)).size + '곳', '함께 모인 학교'], ['28번', '월요일 수업 (회당 3시간)'], [sum('diary').toLocaleString() + '편', '알고리즘 일기'], [sum('solved').toLocaleString() + '개', '일기에 기록한 푼 문제']]
         .map(([n, l]) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
-      $('#grid').innerHTML = list.map((s) => `<button class="card" type="button" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span>${esc(s.school)} · ${esc(s.group)}</span><i>일기 ${s.diary}회 · 문제 ${s.solved}개</i></button>`).join('');
+      $('#grid').innerHTML = list.map((s) => `<button class="card" type="button" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span>${esc(s.school)}</span><i>일기 ${s.diary}회 · 문제 ${s.solved}개</i></button>`).join('');
       try { if (!window.GRAD) window.GRAD = await (await fetch('data/grad.json')).json(); let gl = $('#gradlist'); if (!gl) { gl = document.createElement('div'); gl.id = 'gradlist'; $('#grid').insertAdjacentElement('afterend', gl); } gl.innerHTML = `<h3 style="margin:26px 0 0">졸업 과제</h3><ul class="gradlist">${list.map((s) => { const g = window.GRAD[s.id]; return g ? `<li><a href="${esc(g.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(s.name)}</b>${esc(g.title)}</a></li>` : ''; }).join('')}</ul>`; } catch (_) {}
       $('#grid').querySelectorAll('.card').forEach((c) => c.addEventListener('click', () => { location.hash = c.dataset.id; }));
     }
@@ -422,7 +422,7 @@ button.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
       <div class="cover">
         <div class="k">2026 석정초 지역공동 SW영재학급</div>
         <h2>${esc(d.name)}</h2>
-        <div class="meta">${esc(d.school)} · ${esc(d.group)}</div>
+        <div class="meta">${esc(d.school)}</div>
         ${gr ? `<div class="grad noprint"><b>졸업 과제</b><span>${esc(gr.title)}</span><a class="lk" href="${esc(gr.url)}" target="_blank" rel="noopener noreferrer">작품 열기</a><a class="lk" href="${esc(gr.post)}" target="_blank" rel="noopener noreferrer">패들렛 게시물</a></div>` : ''}
         ${TREE}
       </div>
